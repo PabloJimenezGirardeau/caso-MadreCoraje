@@ -56,6 +56,55 @@ class CiclosOptimos:
         return [self.nodos[k] for k in reversed(inverso)]
 
 
+class RepartoEnViajes:
+    """Reparto en viajes de coste mínimo de todos los subconjuntos de contenedores.
+
+    No impone jornada ni ventana del Centro, así que sus costes son cotas inferiores
+    de los de cualquier ruta que respete todas las restricciones.
+    """
+
+    def __init__(
+        self,
+        ciclos: CiclosOptimos,
+        kg: Mapping[str, float],
+        carga_util: float,
+        eur_km: float,
+        eur_viaje: float,
+    ):
+        self.ciclos = ciclos
+        total = 1 << len(ciclos.nodos)
+        peso = [0.0] * total
+        for S in range(1, total):
+            bajo = S & -S
+            peso[S] = peso[S ^ bajo] + kg[ciclos.nodos[bajo.bit_length() - 1]]
+        coste_viaje = (ciclos.largo * eur_km + eur_viaje).tolist()
+        self.coste = [0.0] + [float("inf")] * (total - 1)
+        self._eleccion = [0] * total
+        for S in range(1, total):
+            bajo = S & -S
+            resto = S ^ bajo
+            R = resto
+            while True:  # T = bajo + cualquier subconjunto R de resto
+                T = R | bajo
+                if peso[T] <= carga_util:
+                    coste = coste_viaje[T] + self.coste[S ^ T]
+                    if coste < self.coste[S]:
+                        self.coste[S], self._eleccion[S] = coste, T
+                if R == 0:
+                    break
+                R = (R - 1) & resto
+
+    def viajes(self, S: int) -> list[list[str]]:
+        """Viajes óptimos del subconjunto S."""
+        if self.coste[S] == float("inf"):
+            raise ValueError("algún contenedor supera por sí solo la carga útil")
+        viajes = []
+        while S:
+            viajes.append(self.ciclos.orden(self._eleccion[S]))
+            S ^= self._eleccion[S]
+        return viajes
+
+
 def repartir_en_viajes(
     ciclos: CiclosOptimos,
     kg: Mapping[str, float],
@@ -63,41 +112,9 @@ def repartir_en_viajes(
     eur_km: float,
     eur_viaje: float,
 ) -> list[list[str]]:
-    """Reparto en viajes de coste mínimo visitando todos los contenedores.
-
-    No impone jornada ni ventana del Centro, así que su coste es una cota inferior
-    del de cualquier ruta que respete todas las restricciones.
-    """
-    n = len(ciclos.nodos)
-    total = 1 << n
-    peso = [0.0] * total
-    for S in range(1, total):
-        bajo = S & -S
-        peso[S] = peso[S ^ bajo] + kg[ciclos.nodos[bajo.bit_length() - 1]]
-    coste_viaje = (ciclos.largo * eur_km + eur_viaje).tolist()
-    mejor = [0.0] + [float("inf")] * (total - 1)
-    eleccion = [0] * total
-    for S in range(1, total):
-        bajo = S & -S
-        resto = S ^ bajo
-        R = resto
-        while True:  # T = bajo + cualquier subconjunto R de resto
-            T = R | bajo
-            if peso[T] <= carga_util:
-                coste = coste_viaje[T] + mejor[S ^ T]
-                if coste < mejor[S]:
-                    mejor[S], eleccion[S] = coste, T
-            if R == 0:
-                break
-            R = (R - 1) & resto
-    if mejor[-1] == float("inf"):
-        raise ValueError("algún contenedor supera por sí solo la carga útil")
-    viajes = []
-    S = total - 1
-    while S:
-        viajes.append(ciclos.orden(eleccion[S]))
-        S ^= eleccion[S]
-    return viajes
+    """Reparto en viajes de coste mínimo visitando todos los contenedores."""
+    reparto = RepartoEnViajes(ciclos, kg, carga_util, eur_km, eur_viaje)
+    return reparto.viajes((1 << len(ciclos.nodos)) - 1)
 
 
 def viajes_orden_fijo(
