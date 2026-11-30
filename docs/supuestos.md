@@ -1,0 +1,28 @@
+# Supuestos del proyecto
+
+El enunciado deja algunos puntos abiertos. Estas son las decisiones tomadas y su motivo.
+
+## Generales
+
+| Punto | Supuesto | Motivo |
+|---|---|---|
+| Coste del conductor | Se pagan las horas de ruta: desde las 08:00 hasta volver ya descargado | Es el coste que cambia con la ruta. Pagar la jornada completa se estudia como sensibilidad |
+| Contenedor ya desbordado | Se recoge obligatoriamente y cuesta una sola vez por episodio | Aplazarlo alarga la pérdida de material y la queja |
+| Ventana del Centro | El vaciado debe haber terminado a las 11:00 | Es la lectura más prudente |
+| Horizonte del desborde | Hasta las 08:00 del siguiente día de ruta | Es cuando sale el vehículo. Se comprueba la hora de llegada como sensibilidad |
+| Tiempos y distancias | Velocidad constante de 25 km/h y matriz de distancias tal cual | El factor 1,35 ya está incluido en la matriz |
+
+## Diagnóstico (paso 1)
+
+- **Km no registrados.** Se reconstruye cada día de ruta con los contenedores visitados y sus pesos:
+  - *Ruta realista:* el sector se recorre siempre en el mismo orden (el ciclo más corto por todos
+    sus contenedores) y se vuelve a descargar cuando no cabe el siguiente. De los dos sentidos
+    posibles se toma el que respeta la ventana del Centro y, en igualdad, el que hace menos km.
+    Se supone que el conductor ve a simple vista si el contenedor cabe.
+  - *Ruta mínima:* la más barata posible sabiendo los pesos de antemano. Es una cota inferior,
+    calculada de forma exacta con programación dinámica.
+- **Pesos que faltan.** Se estiman con la media de ese contenedor en el mismo estado observado
+  durante el año. Los kg pesados y los completados se dan por separado.
+- **Pesos de los desbordados.** Se usan los kg anotados. Lo que cayó fuera no se conoce, así que
+  los kg depositados reales y el coste de los desbordes son mayores que los calculados.
+- **Casi vacío.** Se usa el estado que anotó el conductor. En los datos equivale a menos del 25 %.
