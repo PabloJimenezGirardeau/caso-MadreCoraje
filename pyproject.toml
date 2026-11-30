@@ -1,0 +1,9 @@
+[project]
+name = "madre-coraje"
+version = "0.1.0"
+description = "Optimización de rutas de recogida de textil y aceite (caso Madre Coraje, Jerez)"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

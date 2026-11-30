@@ -1,0 +1,41 @@
+# Parámetros del caso Madre Coraje. Único sitio donde se escriben los datos del
+# enunciado: el código los lee de aquí y no los repite.
+
+[general]
+anio_diagnostico = 2025
+fecha_plan = "2026-11-23"
+
+[jornada]
+inicio = "08:00"          # salida de la base
+fin = "15:00"             # regreso ya descargado
+centro_inicio = "08:00"   # ventana de los contenedores con zona_restringida = si
+centro_fin = "11:00"
+velocidad_kmh = 25.0
+conductor_eur_h = 21.0
+
+[residuos.TEX]
+nombre = "textil"
+capacidad_contenedor_kg = 220.0
+carga_util_kg = 1400.0
+coste_eur_km = 0.42
+min_vaciado = 6.0
+min_descarga = 20.0
+coste_desborde_eur = 30.0
+frecuencia_dias = 14      # política actual de rutas fijas
+
+[residuos.ACE]
+nombre = "aceite"
+capacidad_contenedor_kg = 130.0
+carga_util_kg = 600.0
+coste_eur_km = 0.26
+min_vaciado = 4.0
+min_descarga = 15.0
+coste_desborde_eur = 20.0
+frecuencia_dias = 28
+
+[sensor]
+instalacion_eur = 165.0
+cuota_eur_mes = 1.80
+vida_util_anios = 5
+error_puntos = 4.0
+lecturas_perdidas = 0.02
