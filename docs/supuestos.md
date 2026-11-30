@@ -26,3 +26,13 @@ El enunciado deja algunos puntos abiertos. Estas son las decisiones tomadas y su
 - **Pesos de los desbordados.** Se usan los kg anotados. Lo que cayó fuera no se conoce, así que
   los kg depositados reales y el coste de los desbordes son mayores que los calculados.
 - **Casi vacío.** Se usa el estado que anotó el conductor. En los datos equivale a menos del 25 %.
+
+## Motor de rutas (paso 2)
+
+- **Regla de recogida.** Es obligatorio recoger lo que supere el riesgo máximo; el resto solo se
+  recoge si el riesgo que evita vale más que el desvío. La formulación está en
+  [modelo_rutas.md](modelo_rutas.md).
+- **Urgencia.** Se ordena por probabilidad de desborde y, en igualdad, por los días que faltan
+  hasta llenarse.
+- **Orden y sentido de los viajes.** Cuando no cambian el coste, se elige el que llega antes a los
+  contenedores más urgentes.
