@@ -1,0 +1,281 @@
+{
+  "fecha": "2026-11-23",
+  "riesgo_max": 0.07,
+  "parametros": {
+    "sigma_sensor_puntos": 4.230059604227717,
+    "TEX_cv_deposito": 0.7,
+    "ACE_cv_deposito": 0.55,
+    "TEX_factor_fin_de_semana": 1.2321663385319463,
+    "ACE_factor_fin_de_semana": 1.165108080578256,
+    "TEX_horizonte_horas": 50.0,
+    "ACE_horizonte_horas": 170.0,
+    "cuantil_carga": 0.9,
+    "horas_hasta_recogida": 3.0
+  },
+  "indicadores": {
+    "TEX": {
+      "contenedores": 12,
+      "viajes": 2,
+      "km": 38.05400000000001,
+      "hora_fin": "11:23",
+      "horas": 3.388826666666671,
+      "kg_esperados": 2307.163489813117,
+      "kg_planificados": 2389.2,
+      "carga_por_viaje_planificada": [
+        1247.4,
+        1141.8
+      ],
+      "coste_km": 15.982680000000004,
+      "coste_conductor": 71.16536000000009,
+      "coste_ruta": 87.1480400000001,
+      "desbordes_ya_ocurridos": 4.768746782094327,
+      "desbordes_nuevos_esperados": 0.1937092739247322,
+      "coste_desbordes_esperado": 5.8112782177419655,
+      "coste_total_esperado": 92.95931821774207,
+      "obligatorios": [
+        "TEX-044",
+        "TEX-028",
+        "TEX-008",
+        "TEX-007",
+        "TEX-059",
+        "TEX-040",
+        "TEX-023",
+        "TEX-060",
+        "TEX-030",
+        "TEX-005",
+        "TEX-025",
+        "TEX-042"
+      ],
+      "opcionales": [],
+      "aplazados": [],
+      "estado": "óptimo",
+      "optimo_demostrado": true,
+      "avisos": []
+    },
+    "ACE": {
+      "contenedores": 4,
+      "viajes": 1,
+      "km": 21.314,
+      "hora_fin": "09:22",
+      "horas": 1.3692266666666664,
+      "kg_esperados": 389.8183775254336,
+      "kg_planificados": 405.6,
+      "carga_por_viaje_planificada": [
+        405.6
+      ],
+      "coste_km": 5.54164,
+      "coste_conductor": 28.753759999999993,
+      "coste_ruta": 34.295399999999994,
+      "desbordes_ya_ocurridos": 1.0000114260631918,
+      "desbordes_nuevos_esperados": 0.04205910963926588,
+      "coste_desbordes_esperado": 0.8411821927853176,
+      "coste_total_esperado": 35.13658219278531,
+      "obligatorios": [
+        "ACE-016",
+        "ACE-014",
+        "ACE-019",
+        "ACE-017"
+      ],
+      "opcionales": [],
+      "aplazados": [],
+      "estado": "óptimo",
+      "optimo_demostrado": true,
+      "avisos": []
+    }
+  },
+  "indicadores_solo_coste": {
+    "TEX": {
+      "contenedores": 8,
+      "viajes": 2,
+      "km": 20.973000000000003,
+      "hora_fin": "10:18",
+      "horas": 2.3055866666666662,
+      "kg_esperados": 1677.7467419060854,
+      "kg_planificados": 1713.8,
+      "carga_por_viaje_planificada": [
+        1302.4,
+        411.4
+      ],
+      "coste_km": 8.808660000000001,
+      "coste_conductor": 48.41731999999999,
+      "coste_ruta": 57.22597999999999,
+      "desbordes_ya_ocurridos": 4.768746782094327,
+      "desbordes_nuevos_esperados": 0.7364935547695095,
+      "coste_desbordes_esperado": 22.094806643085285,
+      "coste_total_esperado": 79.32078664308528,
+      "obligatorios": [
+        "TEX-044",
+        "TEX-028",
+        "TEX-008",
+        "TEX-007",
+        "TEX-059"
+      ],
+      "opcionales": [
+        "TEX-023",
+        "TEX-040",
+        "TEX-060"
+      ],
+      "aplazados": [],
+      "estado": "óptimo",
+      "optimo_demostrado": true,
+      "avisos": []
+    },
+    "ACE": {
+      "contenedores": 4,
+      "viajes": 1,
+      "km": 21.314,
+      "hora_fin": "09:22",
+      "horas": 1.3692266666666664,
+      "kg_esperados": 389.8183775254336,
+      "kg_planificados": 405.6,
+      "carga_por_viaje_planificada": [
+        405.6
+      ],
+      "coste_km": 5.54164,
+      "coste_conductor": 28.753759999999993,
+      "coste_ruta": 34.295399999999994,
+      "desbordes_ya_ocurridos": 1.0000114260631918,
+      "desbordes_nuevos_esperados": 0.04205910963926588,
+      "coste_desbordes_esperado": 0.8411821927853176,
+      "coste_total_esperado": 35.13658219278531,
+      "obligatorios": [
+        "ACE-016"
+      ],
+      "opcionales": [
+        "ACE-014",
+        "ACE-017",
+        "ACE-019"
+      ],
+      "aplazados": [],
+      "estado": "óptimo",
+      "optimo_demostrado": true,
+      "avisos": []
+    }
+  },
+  "viajes": {
+    "TEX": [
+      [
+        "TEX-007",
+        "TEX-008",
+        "TEX-030",
+        "TEX-023",
+        "TEX-025",
+        "TEX-028"
+      ],
+      [
+        "TEX-060",
+        "TEX-059",
+        "TEX-040",
+        "TEX-044",
+        "TEX-005",
+        "TEX-042"
+      ]
+    ],
+    "ACE": [
+      [
+        "ACE-014",
+        "ACE-016",
+        "ACE-017",
+        "ACE-019"
+      ]
+    ]
+  },
+  "validacion": {
+    "TEX": {
+      "horizonte_dias": 2,
+      "umbral": 0.07,
+      "llenas_anticipadas": 11,
+      "falsas_alarmas": 21,
+      "llenas_anticipadas_ingenuo": 8,
+      "falsas_alarmas_ingenuo": 0,
+      "predicciones": 469,
+      "error_medio_puntos": 5.530119948484698,
+      "error_medio_puntos_ingenuo": 6.0293429532608585,
+      "casos_calibracion": 448,
+      "llenas_observadas": 11,
+      "llenas_previstas": 13.627467885312003,
+      "brier": 0.0076833936383899895,
+      "brier_ingenuo": 0.006696428571428571,
+      "calibracion": [
+        {
+          "tramo": "(-0.01, 0.1]",
+          "casos": 419.0,
+          "prevista": 0.0027417608088064855,
+          "observada": 0.0
+        },
+        {
+          "tramo": "(0.1, 0.3]",
+          "casos": 12.0,
+          "prevista": 0.15957866038548107,
+          "observada": 0.08333333333333333
+        },
+        {
+          "tramo": "(0.3, 0.5]",
+          "casos": 8.0,
+          "prevista": 0.4199839193265667,
+          "observada": 0.25
+        },
+        {
+          "tramo": "(0.5, 0.7]",
+          "casos": 2.0,
+          "prevista": 0.6614951768603667,
+          "observada": 1.0
+        },
+        {
+          "tramo": "(0.7, 0.9]",
+          "casos": 4.0,
+          "prevista": 0.770961427071966,
+          "observada": 0.75
+        },
+        {
+          "tramo": "(0.9, 1.0]",
+          "casos": 3.0,
+          "prevista": 0.932339588391727,
+          "observada": 1.0
+        }
+      ],
+      "recogidas_comparadas": 64,
+      "error_medio_kg": 7.408396711460146,
+      "sesgo_kg": 5.496189654569173
+    },
+    "ACE": {
+      "horizonte_dias": 7,
+      "umbral": 0.06999999999999999,
+      "llenas_anticipadas": 3,
+      "falsas_alarmas": 0,
+      "llenas_anticipadas_ingenuo": 2,
+      "falsas_alarmas_ingenuo": 0,
+      "predicciones": 154,
+      "error_medio_puntos": 5.654147413743358,
+      "error_medio_puntos_ingenuo": 6.685458040935132,
+      "casos_calibracion": 145,
+      "llenas_observadas": 4,
+      "llenas_previstas": 2.018902117467219,
+      "brier": 0.012682121408683583,
+      "brier_ingenuo": 0.013793103448275862,
+      "calibracion": [
+        {
+          "tramo": "(-0.01, 0.1]",
+          "casos": 143.0,
+          "prevista": 0.0009195654343608885,
+          "observada": 0.013986013986013986
+        },
+        {
+          "tramo": "(0.7, 0.9]",
+          "casos": 1.0,
+          "prevista": 0.8874045950513383,
+          "observada": 1.0
+        },
+        {
+          "tramo": "(0.9, 1.0]",
+          "casos": 1.0,
+          "prevista": 0.9999996653022736,
+          "observada": 1.0
+        }
+      ],
+      "recogidas_comparadas": 19,
+      "error_medio_kg": 2.4626825920120807,
+      "sesgo_kg": -1.1151549434724288
+    }
+  }
+}

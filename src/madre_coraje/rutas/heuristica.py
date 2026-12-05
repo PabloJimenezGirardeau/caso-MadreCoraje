@@ -27,7 +27,7 @@ class _Instancia:
         self.d = p.dist.loc[nodos, nodos].to_numpy(dtype=float).tolist()
         self.kg = [0.0] + [c.kg for c in self.candidatos]
         self.pen = [0.0] + [c.prob * p.residuo.coste_desborde_eur for c in self.candidatos]
-        self.oblig = [False] + [c.prob > p.riesgo_max for c in self.candidatos]
+        self.oblig = [False] + [c.servicio > p.riesgo_max for c in self.candidatos]
         self.centro = [False] + [c.restringido for c in self.candidatos]
         self.Q = p.residuo.carga_util_kg
         self.t_km = 60.0 / p.jornada.velocidad_kmh

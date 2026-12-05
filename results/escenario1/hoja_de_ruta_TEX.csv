@@ -1,0 +1,15 @@
+orden,viaje,contenedor,barrio,ubicacion,hora_llegada,kg_esperados,nivel_estimado_pct,motivo,zona_centro
+1,1,TEX-007,San Miguel,punto limpio,08:19,219.8,99.9,obligatorio,
+2,1,TEX-008,San Miguel,supermercado,08:25,219.9,100.0,obligatorio,
+3,1,TEX-030,Hijuela de Lérida,calle,08:37,186.5,84.1,obligatorio,
+4,1,TEX-023,La Plata,calle,08:46,200.2,90.3,obligatorio,
+5,1,TEX-025,Picadueñas,punto limpio,08:55,168.6,75.8,obligatorio,
+6,1,TEX-028,Picadueñas,supermercado,09:04,220.0,100.0,obligatorio,
+,1,BASE,Guadalcacín,descarga en la base,09:28,1215.1,,,
+7,2,TEX-060,Guadalcacín,parroquia,09:49,179.2,80.5,obligatorio,
+8,2,TEX-059,Guadalcacín,calle,09:57,219.2,99.5,obligatorio,
+9,2,TEX-040,La Granja,calle,10:12,199.4,89.8,obligatorio,
+10,2,TEX-044,La Granja,supermercado,10:19,220.0,100.0,obligatorio,
+11,2,TEX-005,Centro,punto limpio,10:33,143.9,64.1,obligatorio,sí
+12,2,TEX-042,La Granja,punto limpio,10:47,130.4,57.9,obligatorio,
+,2,BASE,Guadalcacín,descarga en la base,11:03,1092.1,,,

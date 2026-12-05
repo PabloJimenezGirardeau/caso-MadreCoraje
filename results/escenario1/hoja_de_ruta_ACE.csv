@@ -1,0 +1,6 @@
+orden,viaje,contenedor,barrio,ubicacion,hora_llegada,kg_esperados,nivel_estimado_pct,motivo,zona_centro
+1,1,ACE-014,Picadueñas,calle,08:18,112.5,86.2,obligatorio,
+2,1,ACE-016,Hijuela de Lérida,supermercado,08:28,130.0,100.0,obligatorio,
+3,1,ACE-017,Hijuela de Lérida,zona de bares,08:34,54.6,41.1,obligatorio,
+4,1,ACE-019,Chapín,supermercado,08:50,92.7,70.9,obligatorio,
+,1,BASE,Guadalcacín,descarga en la base,09:07,389.8,,,

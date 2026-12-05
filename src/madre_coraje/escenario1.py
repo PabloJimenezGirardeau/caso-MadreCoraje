@@ -1,0 +1,229 @@
+"""Paso 3. Escenario 1: ruta del día de planificación con las lecturas de los sensores."""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass, replace
+from pathlib import Path
+
+import pandas as pd
+
+from . import sensores
+from .config import Config, Residuo, a_hora
+from .datos import BASE, Datos
+from .rutas.cpsat import resolver_exacto
+from .rutas.problema import Candidato, Problema, Solucion
+
+
+@dataclass
+class Escenario1:
+    fecha: str
+    riesgo_max: float
+    parametros: dict
+    contenedores: pd.DataFrame
+    soluciones: dict[str, Solucion]
+    alternativas: dict[str, Solucion]   # solo coste: se recogen los ya desbordados y nada más obliga
+    indicadores: dict[str, dict]
+    indicadores_alternativa: dict[str, dict]
+    hojas: dict[str, pd.DataFrame]
+    validacion: dict
+
+
+def crear_problema(est: pd.DataFrame, datos: Datos, residuo: Residuo, cfg: Config,
+                   riesgo_max: float) -> Problema:
+    cont = datos.contenedores
+    candidatos = tuple(
+        Candidato(
+            id=i, kg=float(e.kg_plan), prob=float(e.p_evitable),
+            dias_hasta_lleno=float(e.dias_hasta_lleno), restringido=bool(cont.at[i, "restringida"]),
+            prob_servicio=float(e.p_no), kg_esperado=float(e.kg_esperado),
+        )
+        for i, e in est[est["tipo"] == residuo.tipo].iterrows()
+    )
+    return Problema(residuo, cfg.jornada, candidatos, datos.distancias, riesgo_max)
+
+
+def solo_coste(p: Problema, est: pd.DataFrame) -> Problema:
+    """Alternativa con la que se compara el riesgo máximo: solo son obligatorios los que
+    probablemente ya se han desbordado; el resto se recoge únicamente si compensa en coste."""
+    return replace(p, riesgo_max=0.5, contenedores=tuple(
+        replace(c, prob_servicio=float(est.at[c.id, "p_ya"])) for c in p.contenedores))
+
+
+def indicadores(s: Solucion, est: pd.DataFrame, residuo: Residuo) -> dict:
+    """Indicadores del día. Los desbordes ya ocurridos se cuentan aparte: no se pueden evitar."""
+    e = est[est["tipo"] == residuo.tipo]
+    dentro = e.index.isin(s.visitados)
+    nuevos = float((e.loc[~dentro, "p_no"] - e.loc[~dentro, "p_ya"]).sum() + e.loc[dentro, "p_si"].sum())
+    return {
+        "contenedores": len(s.visitados),
+        "viajes": len(s.viajes),
+        "km": s.plan.km,
+        "hora_fin": a_hora(s.plan.fin),
+        "horas": s.plan.horas,
+        "kg_esperados": float(e.loc[dentro, "kg_esperado"].sum()),
+        "kg_planificados": s.plan.kg,
+        "carga_por_viaje_planificada": [sum(p.kg for p in s.plan.paradas if p.viaje == k + 1)
+                                        for k in range(len(s.viajes))],
+        "coste_km": s.plan.coste_km,
+        "coste_conductor": s.plan.coste_conductor,
+        "coste_ruta": s.plan.coste,
+        "desbordes_ya_ocurridos": float(e["p_ya"].sum()),
+        "desbordes_nuevos_esperados": nuevos,
+        "coste_desbordes_esperado": nuevos * residuo.coste_desborde_eur,
+        "coste_total_esperado": s.plan.coste + nuevos * residuo.coste_desborde_eur,
+        "obligatorios": s.obligatorios,
+        "opcionales": s.opcionales,
+        "aplazados": s.aplazados,
+        "estado": s.estado,
+        "optimo_demostrado": s.optimo,
+        "avisos": s.avisos,
+    }
+
+
+def hoja_de_ruta(s: Solucion, p: Problema, datos: Datos, est: pd.DataFrame) -> pd.DataFrame:
+    """Lo que lleva el conductor: orden, contenedor, barrio, hora de llegada y kg esperados."""
+    cont, dist, j = datos.contenedores, datos.distancias, p.jornada
+    filas, orden = [], 0
+    paradas = iter(s.plan.paradas)
+    for k, viaje in enumerate(s.viajes, start=1):
+        ultima = None
+        for _ in viaje:
+            x = next(paradas)
+            orden += 1
+            e = est.loc[x.id]
+            filas.append({
+                "orden": orden, "viaje": k, "contenedor": x.id, "barrio": cont.at[x.id, "barrio"],
+                "ubicacion": cont.at[x.id, "ubicacion"], "hora_llegada": a_hora(x.llegada),
+                "kg_esperados": round(float(e.kg_esperado), 1), "nivel_estimado_pct": round(float(e.nivel), 1),
+                "motivo": "obligatorio" if x.id in s.obligatorios else "opcional",
+                "zona_centro": "sí" if x.id in datos.restringidos else "",
+            })
+            ultima = x
+        llegada = ultima.salida + j.minutos(float(dist.at[ultima.id, BASE]))
+        filas.append({
+            "orden": "", "viaje": k, "contenedor": BASE, "barrio": "Guadalcacín",
+            "ubicacion": "descarga en la base", "hora_llegada": a_hora(llegada),
+            "kg_esperados": round(float(est.loc[viaje, "kg_esperado"].sum()), 1),
+            "nivel_estimado_pct": "", "motivo": "", "zona_centro": "",
+        })
+    return pd.DataFrame(filas)
+
+
+def ejecutar(datos: Datos, cfg: Config) -> Escenario1:
+    sens = sensores.estimar(datos, cfg)
+    est = sens.estimaciones
+    riesgo = cfg.escenario1.riesgo_max
+    soluciones, alternativas, kpis, kpis_alt, hojas = {}, {}, {}, {}, {}
+    for tipo, residuo in cfg.residuos.items():
+        p = crear_problema(est, datos, residuo, cfg, riesgo)
+        soluciones[tipo] = resolver_exacto(p)
+        alternativas[tipo] = resolver_exacto(solo_coste(p, est))
+        kpis[tipo] = indicadores(soluciones[tipo], est, residuo)
+        kpis_alt[tipo] = indicadores(alternativas[tipo], est, residuo)
+        hojas[tipo] = hoja_de_ruta(soluciones[tipo], p, datos, est)
+
+    tabla = datos.contenedores[["tipo", "barrio", "ubicacion", "lat", "lon", "zona_restringida"]].join(
+        est.drop(columns="tipo"))
+    viaje_de = {i: k for s in soluciones.values() for k, v in enumerate(s.viajes, 1) for i in v}
+    obligatorios = {i for s in soluciones.values() for i in s.obligatorios}
+    aplazados = {i for s in soluciones.values() for i in s.aplazados}
+    tabla["decision"] = [
+        "aplazado" if i in aplazados else
+        "obligatorio" if i in viaje_de and i in obligatorios else
+        "opcional" if i in viaje_de else "no se recoge"
+        for i in tabla.index
+    ]
+    tabla["viaje"] = [viaje_de.get(i, "") for i in tabla.index]
+    parametros = {
+        "sigma_sensor_puntos": sens.sigma,
+        **{f"{t}_cv_deposito": aj.cv for t, aj in sens.ajustes.items()},
+        **{f"{t}_factor_fin_de_semana": float(aj.dias[5] / aj.dias[0]) for t, aj in sens.ajustes.items()},
+        **{f"{t}_horizonte_horas": float(est.loc[est["tipo"] == t, "horizonte_h"].iloc[0])
+           for t in cfg.residuos},
+        "cuantil_carga": cfg.planificacion.cuantil_carga,
+        "horas_hasta_recogida": cfg.planificacion.horas_hasta_recogida,
+    }
+    return Escenario1(
+        fecha=cfg.fecha_plan, riesgo_max=riesgo, parametros=parametros, contenedores=tabla,
+        soluciones=soluciones, alternativas=alternativas, indicadores=kpis,
+        indicadores_alternativa=kpis_alt, hojas=hojas, validacion=sensores.validar(datos, cfg),
+    )
+
+
+def _num(x: float, d: int = 0) -> str:
+    return f"{x:,.{d}f}".replace(",", "_").replace(".", ",").replace("_", ".")
+
+
+def informe(r: Escenario1) -> str:
+    nombres = {"TEX": "Textil", "ACE": "Aceite"}
+    lineas = [
+        f"# Escenario 1 (con sensores): ruta del {r.fecha}",
+        "",
+        f"Riesgo máximo: {_num(100 * r.riesgo_max)} %. Se recoge todo contenedor con más probabilidad "
+        "que esa de desbordarse antes de la siguiente ruta (ver docs/escenario1.md).",
+        "",
+        "| Indicador | Textil | Aceite |",
+        "|---|---:|---:|",
+    ]
+    filas = [
+        ("Contenedores recogidos", lambda k: str(k["contenedores"])),
+        ("Viajes", lambda k: str(k["viajes"])),
+        ("Km", lambda k: _num(k["km"], 1)),
+        ("Hora de fin (descargado)", lambda k: k["hora_fin"]),
+        ("Kg esperados", lambda k: _num(k["kg_esperados"])),
+        ("Coste de la ruta (€)", lambda k: _num(k["coste_ruta"], 2)),
+        ("Desbordes ya ocurridos a las 06:00", lambda k: _num(k["desbordes_ya_ocurridos"], 2)),
+        ("Desbordes nuevos esperados", lambda k: _num(k["desbordes_nuevos_esperados"], 2)),
+        ("Coste total esperado (€)", lambda k: _num(k["coste_total_esperado"], 2)),
+        ("Óptimo demostrado", lambda k: "sí" if k["optimo_demostrado"] else "no"),
+        ("Aplazados", lambda k: ", ".join(k["aplazados"]) or "ninguno"),
+    ]
+    for titulo, f in filas:
+        lineas.append(f"| {titulo} | {f(r.indicadores['TEX'])} | {f(r.indicadores['ACE'])} |")
+    for tipo, s in r.soluciones.items():
+        lineas += ["", f"## {nombres[tipo]}: viajes", ""]
+        for k, v in enumerate(s.viajes, 1):
+            lineas.append(f"- Viaje {k}: " + " → ".join(v))
+        a = r.indicadores_alternativa[tipo]
+        k = r.indicadores[tipo]
+        lineas += [
+            "",
+            f"Recogiendo solo los ya desbordados y lo que compense en coste se recogerían {a['contenedores']} contenedores, con un coste total "
+            f"esperado de {_num(a['coste_total_esperado'], 2)} € y {_num(a['desbordes_nuevos_esperados'], 2)} "
+            f"desbordes nuevos esperados. Con el riesgo máximo: {_num(k['coste_total_esperado'], 2)} € y "
+            f"{_num(k['desbordes_nuevos_esperados'], 2)}.",
+        ]
+    lineas += ["", "## Validación (ajuste hasta el corte, predicción después)", "",
+               "| | Textil | Aceite |", "|---|---:|---:|"]
+    v = r.validacion
+    for titulo, f in [
+        ("Horizonte (días)", lambda x: str(x["horizonte_dias"])),
+        ("Predicciones", lambda x: str(x["predicciones"])),
+        ("Error medio del nivel (puntos)", lambda x: _num(x["error_medio_puntos"], 2)),
+        ("Ídem, última lectura + subida media", lambda x: _num(x["error_medio_puntos_ingenuo"], 2)),
+        ("Llenados observados", lambda x: str(x["llenas_observadas"])),
+        ("Anticipados con el 7 %", lambda x: str(x["llenas_anticipadas"])),
+        ("Falsas alarmas con el 7 %", lambda x: str(x["falsas_alarmas"])),
+        ("Anticipados con la regla ingenua", lambda x: str(x["llenas_anticipadas_ingenuo"])),
+        ("Error medio de los kg al recoger", lambda x: _num(x["error_medio_kg"], 1)),
+    ]:
+        lineas.append(f"| {titulo} | {f(v['TEX'])} | {f(v['ACE'])} |")
+    return "\n".join(lineas) + "\n"
+
+
+def guardar(r: Escenario1, carpeta: Path) -> None:
+    carpeta.mkdir(parents=True, exist_ok=True)
+    resumen = {
+        "fecha": r.fecha, "riesgo_max": r.riesgo_max, "parametros": r.parametros,
+        "indicadores": r.indicadores, "indicadores_solo_coste": r.indicadores_alternativa,
+        "viajes": {t: s.viajes for t, s in r.soluciones.items()}, "validacion": r.validacion,
+    }
+    (carpeta / "resumen.json").write_text(
+        json.dumps(resumen, ensure_ascii=False, indent=2, default=float) + "\n",
+        encoding="utf-8", newline="\n")
+    (carpeta / "informe.md").write_text(informe(r), encoding="utf-8", newline="\n")
+    r.contenedores.to_csv(carpeta / "contenedores.csv", float_format="%.4f", lineterminator="\n",
+                          index_label="id")
+    for tipo, hoja in r.hojas.items():
+        hoja.to_csv(carpeta / f"hoja_de_ruta_{tipo}.csv", index=False, lineterminator="\n")

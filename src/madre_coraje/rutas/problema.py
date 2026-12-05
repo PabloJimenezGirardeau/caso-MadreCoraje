@@ -23,15 +23,22 @@ class Candidato:
     """Un contenedor visto desde la planificación de hoy."""
 
     id: str
-    kg: float                     # kg esperados al vaciarlo hoy
-    prob: float                   # probabilidad de desborde antes de la siguiente ruta
+    kg: float                     # kg con los que se planifica la carga del vehículo
+    prob: float                   # desborde que se evita recogiéndolo hoy (entra en el coste)
     dias_hasta_lleno: float = 0.0  # desempata la urgencia entre probabilidades iguales
     restringido: bool = False
+    prob_servicio: float | None = None  # desborde antes de la siguiente ruta si no se recoge,
+    #                                     contando el ya ocurrido (regla 4); si falta, = prob
+    kg_esperado: float | None = None    # kg medios esperados, para los indicadores
+
+    @property
+    def servicio(self) -> float:
+        return self.prob if self.prob_servicio is None else self.prob_servicio
 
     @property
     def urgencia(self) -> tuple:
         """Clave de orden: primero el más urgente."""
-        return (-self.prob, self.dias_hasta_lleno, self.id)
+        return (-self.servicio, -self.prob, self.dias_hasta_lleno, self.id)
 
 
 @dataclass(frozen=True)
@@ -66,14 +73,15 @@ class Problema:
     @property
     def obligatorios(self) -> list[Candidato]:
         """Del más al menos urgente."""
-        return sorted((c for c in self.contenedores if c.prob > self.riesgo_max),
+        return sorted((c for c in self.contenedores if c.servicio > self.riesgo_max),
                       key=lambda c: c.urgencia)
 
     @property
     def candidatos(self) -> list[Candidato]:
         """Obligatorios y opcionales que podrían compensar; el resto se descarta sin pérdida."""
         return sorted(
-            (c for c in self.contenedores if c.prob > self.riesgo_max or c.prob > self.umbral_coste),
+            (c for c in self.contenedores
+             if c.servicio > self.riesgo_max or c.prob > self.umbral_coste),
             key=lambda c: c.urgencia,
         )
 
@@ -181,7 +189,7 @@ def _mejor_presentacion(p: Problema, viajes, kg) -> Plan:
                 max(0.0, x.salida - p.jornada.centro_fin) for x in plan.paradas
                 if x.id in restringidos
             )
-            espera = sum(por_id[x.id].prob * x.llegada for x in plan.paradas)
+            espera = sum(por_id[x.id].servicio * x.llegada for x in plan.paradas)
             clave = (tarde > TOL, round(espera, 6), [x.id for x in plan.paradas])
             if mejor_clave is None or clave < mejor_clave:
                 mejor, mejor_clave = plan, clave

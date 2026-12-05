@@ -54,12 +54,28 @@ class Sensor:
 
 
 @dataclass(frozen=True)
+class Planificacion:
+    hora_lectura: int                 # minutos desde medianoche
+    horas_hasta_recogida: float
+    cuantil_carga: float
+    siguiente_ruta: dict[str, str]    # por tipo de residuo
+
+
+@dataclass(frozen=True)
+class Escenario1:
+    riesgo_max: float
+    fecha_corte_validacion: str
+
+
+@dataclass(frozen=True)
 class Config:
     anio_diagnostico: int
     fecha_plan: str
     jornada: Jornada
     residuos: dict[str, Residuo]
     sensor: Sensor
+    planificacion: Planificacion
+    escenario1: Escenario1
 
 
 def a_minutos(hora: str) -> int:
@@ -89,4 +105,11 @@ def cargar_config(ruta: Path = RUTA_CONFIG) -> Config:
         ),
         residuos={t: Residuo(tipo=t, **v) for t, v in toml["residuos"].items()},
         sensor=Sensor(**toml["sensor"]),
+        planificacion=Planificacion(
+            hora_lectura=a_minutos(toml["planificacion"]["hora_lectura"]),
+            horas_hasta_recogida=toml["planificacion"]["horas_hasta_recogida"],
+            cuantil_carga=toml["planificacion"]["cuantil_carga"],
+            siguiente_ruta=dict(toml["planificacion"]["siguiente_ruta"]),
+        ),
+        escenario1=Escenario1(**toml["escenario1"]),
     )
