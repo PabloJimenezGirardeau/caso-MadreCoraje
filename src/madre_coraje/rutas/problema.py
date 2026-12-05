@@ -12,6 +12,11 @@ from ..config import Jornada, Residuo
 from ..datos import BASE
 from .plan import TOL, Plan, construir_plan, validar_plan
 
+# Máximo de viajes con contenedores del Centro cuyo orden se prueba por completo. Más allá se
+# conserva el orden recibido. La heurística aplica el mismo tope, así que lo que ella da por
+# factible también lo es al presentar la ruta.
+MAX_VIAJES_CENTRO_PERMUTADOS = 5
+
 
 @dataclass(frozen=True)
 class Candidato:
@@ -90,6 +95,9 @@ class Solucion:
     aplazados: list[str]   # obligatorios que no caben, del más al menos urgente
     desbordes_esperados: float
     fallos: list[str] = field(default_factory=list)
+    estado: str = ""       # óptimo, factible o heurística
+    prioridad_certificada: bool = True  # False si no se pudo comprobar qué obligatorios caben
+    avisos: list[str] = field(default_factory=list)
 
     @property
     def viajes(self) -> list[list[str]]:
@@ -101,10 +109,22 @@ class Solucion:
 
     @property
     def optimo(self) -> bool:
-        return self.objetivo - self.cota <= 1e-4
+        """Óptimo demostrado: ruta válida, prioridad comprobada y objetivo igual a la cota."""
+        return (
+            not self.fallos
+            and self.prioridad_certificada
+            and self.cota > float("-inf")
+            and abs(self.objetivo - self.cota) <= 1e-4
+        )
+
+    def clave(self, p: "Problema") -> tuple:
+        """Para comparar soluciones: primero no aplazar lo urgente, luego el coste."""
+        aplazados = set(self.aplazados)
+        return tuple(c.id in aplazados for c in p.obligatorios), round(self.objetivo, 6)
 
 
-def cerrar_solucion(p: Problema, metodo: str, viajes: Sequence[Sequence[str]], cota: float) -> Solucion:
+def cerrar_solucion(p: Problema, metodo: str, viajes: Sequence[Sequence[str]], cota: float,
+                    estado: str = "") -> Solucion:
     """Ordena los viajes, los cronometra, calcula el coste y valida las restricciones."""
     por_id = p.por_id
     visitados = {n for v in viajes for n in v}
@@ -121,6 +141,7 @@ def cerrar_solucion(p: Problema, metodo: str, viajes: Sequence[Sequence[str]], c
         aplazados=[i for i in obligatorios if i not in visitados],
         desbordes_esperados=sum(c.prob for c in p.contenedores if c.id not in visitados),
         fallos=validar_plan(plan, kg, p.dist, _restringidos(p), p.residuo, p.jornada),
+        estado=estado or metodo,
     )
 
 
@@ -133,14 +154,27 @@ def _mejor_presentacion(p: Problema, viajes, kg) -> Plan:
 
     Cambiar el orden de los viajes o el sentido de uno no altera km ni coste. Entre las
     opciones que respetan la ventana del Centro se elige la que llega antes a lo más urgente.
+    Con hasta cuatro viajes se prueban todas. Con más, los viajes con contenedores del Centro
+    van primero (en todos sus órdenes, hasta MAX_VIAJES_CENTRO_PERMUTADOS) y el resto detrás.
     """
     por_id = p.por_id
     restringidos = _restringidos(p)
     viajes = [list(v) for v in viajes]
-    ordenes = list(permutations(viajes)) if len(viajes) <= 4 else [tuple(viajes)]
+    if len(viajes) <= 4:
+        ordenes = list(permutations(viajes))
+    else:
+        con = [v for v in viajes if restringidos.intersection(v)]
+        sin = [v for v in viajes if not restringidos.intersection(v)]
+        primeros = permutations(con) if len(con) <= MAX_VIAJES_CENTRO_PERMUTADOS else [con]
+        ordenes = [tuple(o) + tuple(sin) for o in primeros]
     mejor, mejor_clave = None, None
     for orden in ordenes:
-        for sentidos in product((1, -1), repeat=len(orden)):
+        # El sentido solo importa en los viajes del Centro y, para desempatar, en los primeros.
+        variables = [k for k, v in enumerate(orden) if restringidos.intersection(v) or k < 4]
+        for elegidos in product((1, -1), repeat=len(variables)):
+            sentidos = [1] * len(orden)
+            for k, s in zip(variables, elegidos):
+                sentidos[k] = s
             plan = construir_plan([v[::s] for v, s in zip(orden, sentidos)], kg, p.dist,
                                   p.residuo, p.jornada)
             tarde = sum(

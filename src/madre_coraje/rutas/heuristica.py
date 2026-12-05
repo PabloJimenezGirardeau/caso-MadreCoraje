@@ -11,7 +11,7 @@ from collections.abc import Sequence
 from itertools import permutations, product
 
 from ..datos import BASE
-from .problema import Problema, Solucion, cerrar_solucion
+from .problema import MAX_VIAJES_CENTRO_PERMUTADOS, Problema, Solucion, cerrar_solucion
 
 EPS = 1e-7
 
@@ -77,16 +77,20 @@ class _Instancia:
         con = [v for v in viajes if any(self.centro[i] for i in v)]
         if not con or total - self.t_desc <= self.C:
             return True
-        # Los viajes sin Centro pueden ir siempre al final.
+        # Los viajes sin Centro pueden ir siempre al final. Se prueban los mismos órdenes que
+        # al presentar la ruta (problema._mejor_presentacion).
+        ordenes = permutations(con) if len(con) <= MAX_VIAJES_CENTRO_PERMUTADOS else [con]
         return any(
             self._centro_a_tiempo([v[::s] for v, s in zip(orden, sentidos)])
-            for orden in permutations(con)
+            for orden in ordenes
             for sentidos in product((1, -1), repeat=len(con))
         )
 
     # --- construcción ---------------------------------------------------------------
     def insertar(self, viajes, i: int, solo_si_compensa: bool):
         """Mejor inserción factible de i, o None si no hay (o no compensa)."""
+        if self.kg[i] > self.Q + EPS:
+            return None  # no cabe ni en un viaje vacío
         d = self.d
         opciones = []
         for k, v in enumerate(viajes):
@@ -222,4 +226,8 @@ class _Instancia:
 def resolver_heuristica(p: Problema, iteraciones: int = 30, semilla: int = 0) -> Solucion:
     inst = _Instancia(p)
     viajes = inst.a_ids(inst.resolver(iteraciones, semilla)) if inst.n else []
-    return cerrar_solucion(p, "heurística", viajes, cota=float("-inf"))
+    solucion = cerrar_solucion(p, "heurística", viajes, cota=float("-inf"))
+    if solucion.fallos:
+        # La heurística solo acepta soluciones factibles: esto sería un error de programación.
+        raise RuntimeError(f"la heurística ha producido una ruta inválida: {solucion.fallos}")
+    return solucion

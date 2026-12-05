@@ -54,6 +54,8 @@ que no se evitan.
 Si los obligatorios no caben en la jornada (regla 5), se reserva sitio del más al menos urgente:
 se recorre la lista por orden de urgencia y cada uno se mantiene obligatorio si cabe junto con los
 anteriores. Los demás pasan a ser opcionales y, si no entran, figuran como **aplazados**.
+Un obligatorio solo se aplaza si está demostrado que no cabe: si el solver no responde a tiempo,
+sigue siendo obligatorio y la solución indica que la prioridad no está certificada.
 
 ## Tres propiedades que reducen el problema
 
@@ -80,9 +82,11 @@ resuelve el modelo con horas.
 | Uso | Ruta del 23 de noviembre | Simulación de un año |
 | Garantía | Óptimo demostrado, o cota de lo que falta | Solución válida, sin garantía de óptimo |
 
-Hay óptimo demostrado para los tamaños del caso (hasta unos 15 candidatos en segundos). Con más de
-20 candidatos puede no demostrarse en un tiempo razonable; entonces se da la mejor solución
-encontrada y su cota. Una red mucho mayor se resolvería con la heurística.
+Hay óptimo demostrado en todas las instancias evaluadas (hasta 15 candidatos, en segundos). Con
+más de 20 candidatos puede no demostrarse en un tiempo razonable; entonces se da la mejor solución
+válida encontrada y su cota. Si CP-SAT no encuentra ninguna a tiempo, se devuelve la de la
+heurística con un aviso y sin certificado de óptimo. Nunca se devuelve una ruta que incumpla
+alguna restricción. Una red mucho mayor se resolvería con la heurística.
 
 La comparación se regenera con `python run.py` en
 [heuristica_vs_exacto.csv](../results/motor/heuristica_vs_exacto.csv): 40 problemas aleatorios sobre

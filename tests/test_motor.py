@@ -152,3 +152,104 @@ def test_la_heuristica_se_acerca_al_optimo(datos, cfg, semilla):
     exacta, h = resolver_exacto(p), resolver_heuristica(p)
     assert not h.fallos
     assert exacta.objetivo - 1e-3 <= h.objetivo <= 1.03 * exacta.objetivo
+
+
+# --- Correcciones de la revisión técnica (puntos 2.1 a 2.4) ---------------------------------
+
+def _textil_fuera_del_centro(datos):
+    c = datos.contenedores
+    return [i for i in c.index if i.startswith("TEX") and not c.at[i, "restringida"]]
+
+
+@pytest.mark.parametrize("n", [3, 4, 5, 6])
+def test_centro_a_tiempo_con_cinco_o_mas_viajes(datos, cfg, n):
+    """2.1: con 5 o más viajes, el viaje del Centro tiene que acabar antes de las 11:00."""
+    fuera = _textil_fuera_del_centro(datos)
+    cands = tuple(Candidato(i, 200.0, 1.0) for i in fuera[:n]) + (
+        Candidato("TEX-001", 200.0, 0.9, restringido=True),
+    )
+    tex = replace(cfg.residuos["TEX"], carga_util_kg=250.0)  # un contenedor por viaje
+    p = Problema(tex, cfg.jornada, cands, datos.distancias, 0.07)
+    s = resolver_heuristica(p, iteraciones=0)
+    assert not s.fallos
+    if n == 6:  # siete viajes no caben en la jornada: se aplaza el menos urgente
+        assert s.aplazados == ["TEX-001"]
+        return
+    assert len(s.viajes) == n + 1
+    parada = next(x for x in s.plan.paradas if x.id == "TEX-001")
+    assert parada.salida <= cfg.jornada.centro_fin
+
+
+def test_contenedor_mas_pesado_que_la_carga_util(datos, cfg):
+    """2.2: si no cabe ni en un viaje vacío, se aplaza; nunca se abre un viaje imposible."""
+    fuera = _textil_fuera_del_centro(datos)
+    tex = replace(cfg.residuos["TEX"], carga_util_kg=150.0)
+    p = Problema(tex, cfg.jornada, (Candidato(fuera[0], 200.0, 1.0), Candidato(fuera[1], 120.0, 1.0)),
+                 datos.distancias, 0.07)
+    for s in (resolver_heuristica(p), resolver_exacto(p)):
+        assert not s.fallos
+        assert s.aplazados == [fuera[0]]
+        assert s.visitados == [fuera[1]]
+
+
+def test_cabe_no_acepta_una_ruta_con_fallos(datos, cfg, monkeypatch):
+    """2.3: una ruta que visita a todos pero incumple algo no demuestra que quepan."""
+    from madre_coraje.rutas import cpsat
+
+    p = problema_aleatorio(datos, cfg, "TEX", 4, 0)
+    ids = [c.id for c in p.contenedores]
+    invalida = resolver_heuristica(replace(p, riesgo_max=-1.0))
+    invalida.fallos = ["inventado para la prueba"]
+    monkeypatch.setattr(cpsat, "resolver_heuristica", lambda *a, **k: invalida)
+    monkeypatch.setattr(cpsat, "_resolver_modelo", lambda *a, **k: (cpsat.IMPOSIBLE, None, None))
+    assert cpsat._cabe(p, ids, 1.0) is False
+
+
+def test_sin_respuesta_no_es_imposible(datos, cfg, monkeypatch):
+    """2.4: si el solver no responde a tiempo, el urgente no se aplaza y se avisa."""
+    from madre_coraje.rutas import cpsat
+
+    p = problema_aleatorio(datos, cfg, "TEX", 6, 1)
+    urgentes = [c.id for c in p.obligatorios]
+    assert len(urgentes) >= 2
+    dudoso = urgentes[1]
+    respuestas = {tuple(urgentes): False}
+    monkeypatch.setattr(
+        cpsat, "_cabe", lambda p_, ids, limite: None if ids[-1] == dudoso else respuestas.get(tuple(ids), True)
+    )
+    obligados, dudosos = cpsat.elegir_obligados(p)
+    assert dudoso in obligados and dudosos == [dudoso]
+
+
+def test_si_cpsat_no_responde_se_devuelve_la_heuristica(datos, cfg, monkeypatch):
+    """2.4: nunca se pierde una ruta válida por agotar el tiempo, ni se presenta como óptima."""
+    from madre_coraje.rutas import cpsat
+
+    p = problema_aleatorio(datos, cfg, "TEX", 9, 2)
+    monkeypatch.setattr(cpsat, "_resolver_modelo", lambda *a, **k: (cpsat.SIN_RESPUESTA, None, None))
+    s = cpsat.resolver_exacto(p, limite_s=1.0)
+    assert s.metodo == "heurística" and s.estado == "heurística"
+    assert not s.fallos and not s.optimo
+    assert any("sin respuesta" in a for a in s.avisos)
+
+
+def test_optimo_exige_ruta_valida(datos, cfg):
+    p = problema_aleatorio(datos, cfg, "TEX", 6, 0)
+    s = resolver_exacto(p)
+    assert s.optimo and s.estado == "óptimo"
+    s.fallos = ["inventado para la prueba"]
+    assert not s.optimo
+
+
+def test_cabe_distingue_sin_respuesta_de_imposible(datos, cfg, monkeypatch):
+    """2.4: sin respuesta del solver, _cabe no sabe (None); solo IMPOSIBLE es un no."""
+    from madre_coraje.rutas import cpsat
+
+    p = problema_aleatorio(datos, cfg, "TEX", 4, 0)
+    ids = [c.id for c in p.contenedores]
+    sin_ruta = resolver_heuristica(replace(p, riesgo_max=-1.0))
+    sin_ruta.aplazados = ids[:1]  # la heurística no logra meterlos a todos
+    monkeypatch.setattr(cpsat, "resolver_heuristica", lambda *a, **k: sin_ruta)
+    for estado, esperado in ((cpsat.SIN_RESPUESTA, None), (cpsat.IMPOSIBLE, False)):
+        monkeypatch.setattr(cpsat, "_resolver_modelo", lambda *a, e=estado, **k: (e, None, None))
+        assert cpsat._cabe(p, ids, 1.0) is esperado
