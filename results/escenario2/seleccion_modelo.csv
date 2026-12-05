@@ -1,0 +1,9 @@
+tipo,modelo,parametros,logver_entreno,logver_prueba_media,recogidas_prueba,elegido
+TEX,ninguna,8,-6843.8244,-3.3069,471,False
+TEX,armonica,10,-6835.2487,-3.2747,471,False
+TEX,mensual,19,-6574.9604,-3.1292,471,False
+TEX,mensual + tendencia,20,-6562.4726,-3.0809,471,True
+ACE,ninguna,6,-1738.0656,-3.1583,128,False
+ACE,armonica,8,-1643.2395,-3.1592,128,False
+ACE,mensual,17,-1449.0783,-2.4126,128,False
+ACE,mensual + tendencia,18,-1440.6269,-2.3304,128,True

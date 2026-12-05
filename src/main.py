@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from madre_coraje import diagnostico, escenario1
+from madre_coraje import diagnostico, escenario1, escenario2
 from madre_coraje.config import RAIZ, cargar_config
 from madre_coraje.datos import cargar_datos
 from madre_coraje.rutas import validacion_motor
@@ -28,6 +28,11 @@ def main() -> None:
     e1 = escenario1.ejecutar(datos, cfg)
     escenario1.guardar(e1, RESULTADOS / "escenario1")
     print(escenario1.informe(e1))
+
+    print("\nPaso 4. Escenario 2: ruta sin sensores\n", flush=True)
+    e2 = escenario2.ejecutar(datos, cfg, e1)
+    escenario2.guardar(e2, RESULTADOS / "escenario2")
+    print(escenario2.informe(e2))
 
     print(f"\nResultados guardados en {RESULTADOS.relative_to(RAIZ).as_posix()}/")
 

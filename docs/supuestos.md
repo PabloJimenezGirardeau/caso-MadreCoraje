@@ -48,3 +48,19 @@ El enunciado deja algunos puntos abiertos. Estas son las decisiones tomadas y su
 - **Recogidas.** Las fechas de vaciado salen del histórico; la lectura de un día de recogida ya sale
   vaciada.
 - **Llegada del camión.** Se supone 3 horas después de la lectura para estimar los kg.
+
+## Escenario 2 (paso 4)
+
+- **Sin lecturas.** El estimador solo recibe el histórico y el inventario. Las lecturas se usan
+  solo para medir.
+- **Separación temporal.** La validación ajusta hasta el 31/08/2026. El plan del 23/11 se ajusta
+  con todo el histórico anterior a esa fecha, como se haría en la realidad; la fecha del último
+  vaciado de cada contenedor es imprescindible.
+- **Un factor de fin de semana de 1.** Los intervalos del histórico son semanas completas y no
+  permiten estimarlo.
+- **Hora de la recogida.** Una recogida histórica se toma a la hora media de llegada del camión
+  (09:00).
+- **Estados.** «Desbordado» significa que lo depositado llegó al 100 % (dato censurado). Los demás
+  estados son tramos con fronteras estimadas (25 % y 75 %).
+- **Mismo riesgo máximo que con sensores (7 %).** Así el paso 5 compara los dos escenarios con el
+  mismo nivel de servicio. La curva con otros niveles está en `results/escenario2/curva_riesgo.csv`.

@@ -1,0 +1,118 @@
+# Escenario 2 (sin sensores): ruta del 2026-11-23
+
+Llenado estimado solo con el histórico de recogidas; las lecturas solo se usan para medir. Riesgo máximo: 7 %, el mismo que con sensores.
+
+## Modelo
+
+Elección por verosimilitud predictiva media en may-ago 2026 (ajuste hasta el 30/04):
+
+| Residuo | Modelo | Parámetros | Log-verosimilitud media | Elegido |
+|---|---|---:|---:|:---:|
+| TEX | ninguna | 8 | -3,307 |  |
+| TEX | armonica | 10 | -3,275 |  |
+| TEX | mensual | 19 | -3,129 |  |
+| TEX | mensual + tendencia | 20 | -3,081 | sí |
+| ACE | ninguna | 6 | -3,158 |  |
+| ACE | armonica | 8 | -3,159 |  |
+| ACE | mensual | 17 | -2,413 |  |
+| ACE | mensual + tendencia | 18 | -2,330 | sí |
+
+| | TEX | ACE |
+|---|---:|---:|
+| CV de lo depositado en 14 días | 0,21 | 0,12 |
+| CV en 28 días | 0,16 | 0,10 |
+| Tendencia anual | 6,1 % | 4,9 % |
+| Dispersión de ritmos entre contenedores (log) | 0,47 | 0,45 |
+
+Factor de cada mes (media 1):
+
+| | ene | feb | mar | abr | may | jun | jul | ago | sep | oct | nov | dic |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| TEX | 1,08 | 0,87 | 0,99 | 1,19 | 1,13 | 1,03 | 0,84 | 0,68 | 1,02 | 1,23 | 1,02 | 0,91 |
+| ACE | 1,28 | 0,99 | 0,92 | 1,07 | 1,37 | 0,93 | 0,77 | 0,68 | 0,87 | 0,94 | 0,98 | 1,21 |
+
+## Validación (ajuste hasta el 31/08, recogidas posteriores)
+
+| | TEX | ACE |
+|---|---:|---:|
+| Recogidas | 337 | 90 |
+| Error medio de los kg | 18,0 | 5,5 |
+| Ídem, kg medios por día × días | 24,4 | 8,8 |
+| Desbordes observados / previstos | 81 / 85,4 | 10 / 10,1 |
+| Anticipados con el 7 % | 81 de 81 | 10 de 10 |
+| Falsas alarmas con el 7 % | 72 de 256 | 8 de 80 |
+| Anticipados / falsas alarmas, regla ingenua | 75 / 70 | 10 / 20 |
+| Brier (ingenua) | 0,046 (0,076) | 0,033 (0,043) |
+| Kg dentro del intervalo del 80 % / 50 % | 81 % / 51 % | 77 % / 42 % |
+
+Regla ingenua: kg medios por día del contenedor; avisa si se desbordó en más del 7 % de sus recogidas.
+
+## Comprobación con las lecturas de los sensores (mismo modelo, sin reajustar)
+
+| | TEX | ACE |
+|---|---:|---:|
+| Días de ruta | 24 | 8 |
+| Casos (contenedor sin recoger hasta la siguiente ruta) | 1048 | 180 |
+| Error medio del nivel (puntos) | 7,4 | 4,7 |
+| Ídem, regla ingenua | 10,9 | 5,9 |
+| Llegaron a 100 antes de la siguiente ruta | 100 | 8 |
+| Anticipados con el 7 % | 99 de 100 | 8 de 8 |
+| Falsas alarmas con el 7 % | 114 de 948 | 8 de 172 |
+| Anticipados / falsas alarmas, regla ingenua | 88 / 358 | 8 / 52 |
+
+## ¿Los contenedores nuevos restan carga a sus vecinos?
+
+| Nuevo | Alta | Vecinos (≤ 1 km) | Cambio vecinos | Cambio resto | Efecto | IC 95 % |
+|---|---|---|---:|---:|---:|---|
+| TEX-021 | 2026-09-01 | 5 | 6,7 % | 8,5 % | -1,7 % | -9 a 7 % |
+| TEX-032 | 2026-06-15 | 3 | -11,8 % | -11,9 % | 0,1 % | -16 a 19 % |
+| TEX-060 | 2026-10-05 | 2 | 21,3 % | 20,5 % | 0,7 % | -9 a 12 % |
+
+## Plan del día
+
+| Indicador | TEX | ACE |
+|---|---:|---:|
+| Contenedores recogidos | 14 | 5 |
+| Viajes | 3 | 1 |
+| Km | 40,1 | 21,4 |
+| Hora de fin (descargado) | 12:00 | 09:26 |
+| Kg esperados | 2.321 | 467 |
+| Coste de la ruta (€) | 100,93 | 35,76 |
+| Desbordes nuevos esperados (modelo) | 0,36 | 0,10 |
+| Coste total esperado (€) | 111,76 | 37,84 |
+| Óptimo demostrado | sí | sí |
+| Desbordes nuevos esperados según los sensores | 1,09 | 0,03 |
+
+### TEX: viajes
+
+- Viaje 1: TEX-042 → TEX-007 → TEX-008 → TEX-031 → TEX-020 → TEX-028
+- Viaje 2: TEX-059 → TEX-040 → TEX-044 → TEX-001 → TEX-011 → TEX-005 → TEX-046
+- Viaje 3: TEX-060
+
+### ACE: viajes
+
+- Viaje 1: ACE-029 → ACE-014 → ACE-016 → ACE-017 → ACE-019
+
+## Frente al escenario 1 (con sensores)
+
+- **TEX**: error medio del nivel frente al filtrado con sensores 6,1 puntos. Deja sin recoger (riesgo según sensores): TEX-023 (65 %), TEX-025 (11 %), TEX-030 (24 %). Recoge de más: TEX-001, TEX-011, TEX-020, TEX-031, TEX-046.
+- **ACE**: error medio del nivel frente al filtrado con sensores 3,2 puntos. Deja sin recoger (riesgo según sensores): ninguno. Recoge de más: ACE-029.
+
+## Curva de riesgo
+
+| Residuo | Riesgo máx. | Contenedores | Km | Ruta (€) | Desbordes (modelo) | Desbordes (sensores) | Total según sensores (€) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| TEX | 3 % | 17 | 48,6 | 117,91 | 0,24 | 0,97 | 146,94 |
+| TEX | 5 % | 15 | 40,8 | 103,86 | 0,31 | 0,98 | 133,16 |
+| TEX | 7 % | 14 | 40,1 | 100,93 | 0,36 | 1,09 | 133,60 |
+| TEX | 10 % | 12 | 32,8 | 80,53 | 0,49 | 1,09 | 113,30 |
+| TEX | 15 % | 11 | 31,3 | 76,48 | 0,62 | 1,13 | 110,30 |
+| TEX | 20 % | 11 | 30,9 | 75,99 | 0,63 | 1,10 | 108,90 |
+| TEX | 30 % | 8 | 21,0 | 57,32 | 1,11 | 1,30 | 96,31 |
+| ACE | 3 % | 6 | 29,5 | 51,35 | 0,04 | 0,03 | 51,94 |
+| ACE | 5 % | 6 | 29,5 | 51,35 | 0,04 | 0,03 | 51,94 |
+| ACE | 7 % | 5 | 21,4 | 35,76 | 0,10 | 0,03 | 36,35 |
+| ACE | 10 % | 5 | 21,4 | 35,76 | 0,10 | 0,03 | 36,35 |
+| ACE | 15 % | 5 | 21,4 | 35,76 | 0,10 | 0,03 | 36,35 |
+| ACE | 20 % | 5 | 21,4 | 35,76 | 0,10 | 0,03 | 36,35 |
+| ACE | 30 % | 5 | 21,4 | 35,76 | 0,10 | 0,03 | 36,35 |

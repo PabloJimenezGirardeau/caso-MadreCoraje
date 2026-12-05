@@ -68,6 +68,16 @@ class Escenario1:
 
 
 @dataclass(frozen=True)
+class Escenario2:
+    riesgo_max: float
+    riesgos_curva: tuple[float, ...]
+    fecha_corte_entrenamiento: str
+    fecha_corte_seleccion: str
+    min_contenedores_grupo: int
+    radio_vecinos_km: float
+
+
+@dataclass(frozen=True)
 class Config:
     anio_diagnostico: int
     fecha_plan: str
@@ -76,6 +86,7 @@ class Config:
     sensor: Sensor
     planificacion: Planificacion
     escenario1: Escenario1
+    escenario2: Escenario2
 
 
 def a_minutos(hora: str) -> int:
@@ -112,4 +123,6 @@ def cargar_config(ruta: Path = RUTA_CONFIG) -> Config:
             siguiente_ruta=dict(toml["planificacion"]["siguiente_ruta"]),
         ),
         escenario1=Escenario1(**toml["escenario1"]),
+        escenario2=Escenario2(**{**toml["escenario2"],
+                                 "riesgos_curva": tuple(toml["escenario2"]["riesgos_curva"])}),
     )

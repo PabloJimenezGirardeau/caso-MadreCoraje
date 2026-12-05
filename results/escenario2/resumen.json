@@ -1,0 +1,510 @@
+{
+  "fecha": "2026-11-23",
+  "riesgo_max": 0.07,
+  "modelo": {
+    "TEX": {
+      "especificacion": "mensual + tendencia",
+      "cv_14_dias": 0.20584891424959048,
+      "cv_28_dias": 0.16342978234403688,
+      "a": 0.011044812016303276,
+      "b": 0.43860548874004784,
+      "tendencia_anual": 0.061323939766399604,
+      "tau": 0.4665938339123438,
+      "factores_mensuales": [
+        1.083183103616361,
+        0.8698669114517467,
+        0.9944462885622987,
+        1.1946002482868745,
+        1.1346686389981229,
+        1.0290665320845345,
+        0.8354406571900832,
+        0.6807323514517952,
+        1.0213524606372677,
+        1.2281789780256165,
+        1.0173897374928107,
+        0.9069453732623848
+      ],
+      "grupos": [
+        "calle",
+        "otros",
+        "parroquia",
+        "punto limpio",
+        "supermercado"
+      ],
+      "ritmo_mediano_grupo": [
+        3.6359990429776983,
+        2.908905130280476,
+        4.8827850448240495,
+        6.702180482118956,
+        6.002000901521495
+      ],
+      "bandas_estado": {
+        "t1": 24.933271066092207,
+        "t2": 75.12794018318596,
+        "escala": 0.6107673257037616
+      }
+    },
+    "ACE": {
+      "especificacion": "mensual + tendencia",
+      "cv_14_dias": 0.12106680254886387,
+      "cv_28_dias": 0.09792324493575384,
+      "a": 0.00452075311808969,
+      "b": 0.14190984585842262,
+      "tendencia_anual": 0.049209021734847536,
+      "tau": 0.45283398020272236,
+      "factores_mensuales": [
+        1.2778483599027406,
+        0.9940186476742394,
+        0.9210612764507395,
+        1.06823507211647,
+        1.3661950898483834,
+        0.9252062984270114,
+        0.772283468626884,
+        0.6778194828692987,
+        0.8686948735912948,
+        0.9376463283810309,
+        0.9781894112463408,
+        1.2070720650076245
+      ],
+      "grupos": [
+        "calle",
+        "otros",
+        "supermercado"
+      ],
+      "ritmo_mediano_grupo": [
+        1.8184673194178038,
+        2.72145266292834,
+        2.605924150124509
+      ],
+      "bandas_estado": {
+        "t1": 24.988819663441596,
+        "t2": 74.25378559356739,
+        "escala": 0.3399958139091437
+      }
+    }
+  },
+  "validacion": {
+    "TEX": {
+      "recogidas": 337,
+      "con_peso": 323,
+      "error_medio_kg": 18.016991437901336,
+      "error_medio_kg_ingenuo": 24.351508582080605,
+      "sesgo_kg": 2.811281370778345,
+      "desbordes_observados": 81,
+      "desbordes_previstos": 85.36796952400867,
+      "anticipados": 81,
+      "falsas_alarmas": 72,
+      "anticipados_ingenuo": 75,
+      "falsas_alarmas_ingenuo": 70,
+      "sin_desborde": 256,
+      "brier": 0.04629612126118019,
+      "brier_ingenuo": 0.0755944887424874,
+      "cobertura_80": 0.8114754098360656,
+      "cobertura_50": 0.5122950819672131,
+      "log_predictiva_media": -2.878298374072417,
+      "calibracion": [
+        {
+          "tramo": "(-0.01, 0.1]",
+          "casos": 191,
+          "prevista": 0.010785361679405038,
+          "observada": 0.0
+        },
+        {
+          "tramo": "(0.1, 0.3]",
+          "casos": 48,
+          "prevista": 0.18846681355902437,
+          "observada": 0.125
+        },
+        {
+          "tramo": "(0.3, 0.5]",
+          "casos": 24,
+          "prevista": 0.38526704308844417,
+          "observada": 0.3333333333333333
+        },
+        {
+          "tramo": "(0.5, 0.7]",
+          "casos": 14,
+          "prevista": 0.5765369157392094,
+          "observada": 0.5714285714285714
+        },
+        {
+          "tramo": "(0.7, 0.9]",
+          "casos": 12,
+          "prevista": 0.8194404613186189,
+          "observada": 0.9166666666666666
+        },
+        {
+          "tramo": "(0.9, 1.0]",
+          "casos": 48,
+          "prevista": 0.9814655625440443,
+          "observada": 1.0
+        }
+      ]
+    },
+    "ACE": {
+      "recogidas": 90,
+      "con_peso": 87,
+      "error_medio_kg": 5.497008872680536,
+      "error_medio_kg_ingenuo": 8.77640990083269,
+      "sesgo_kg": 0.28326996905075297,
+      "desbordes_observados": 10,
+      "desbordes_previstos": 10.064881314303754,
+      "anticipados": 10,
+      "falsas_alarmas": 8,
+      "anticipados_ingenuo": 10,
+      "falsas_alarmas_ingenuo": 20,
+      "sin_desborde": 80,
+      "brier": 0.033192846833795135,
+      "brier_ingenuo": 0.042644701150243346,
+      "cobertura_80": 0.7692307692307693,
+      "cobertura_50": 0.4230769230769231,
+      "log_predictiva_media": -2.652407873252838,
+      "calibracion": [
+        {
+          "tramo": "(-0.01, 0.1]",
+          "casos": 73,
+          "prevista": 0.0029197938374328847,
+          "observada": 0.0
+        },
+        {
+          "tramo": "(0.1, 0.3]",
+          "casos": 5,
+          "prevista": 0.16854032073659114,
+          "observada": 0.2
+        },
+        {
+          "tramo": "(0.3, 0.5]",
+          "casos": 2,
+          "prevista": 0.3316141915924309,
+          "observada": 1.0
+        },
+        {
+          "tramo": "(0.5, 0.7]",
+          "casos": 2,
+          "prevista": 0.5573157398716038,
+          "observada": 0.0
+        },
+        {
+          "tramo": "(0.7, 0.9]",
+          "casos": 3,
+          "prevista": 0.7769234314501613,
+          "observada": 0.6666666666666666
+        },
+        {
+          "tramo": "(0.9, 1.0]",
+          "casos": 5,
+          "prevista": 0.9800809206419292,
+          "observada": 1.0
+        }
+      ]
+    }
+  },
+  "comprobacion_sensores": {
+    "ACE": {
+      "casos": 180,
+      "dias_de_ruta": 8,
+      "error_medio_nivel": 4.662012094932826,
+      "error_medio_nivel_ingenuo": 5.9416120575371005,
+      "desbordes": 8,
+      "desbordes_previstos": 8.543072213799244,
+      "anticipados": 8,
+      "falsas_alarmas": 8,
+      "anticipados_ingenuo": 8,
+      "falsas_alarmas_ingenuo": 52,
+      "sin_desborde": 172,
+      "brier": 0.014133793923921058,
+      "brier_ingenuo": 0.07468247014453407
+    },
+    "TEX": {
+      "casos": 1048,
+      "dias_de_ruta": 24,
+      "error_medio_nivel": 7.4250832225245045,
+      "error_medio_nivel_ingenuo": 10.913470657636273,
+      "desbordes": 100,
+      "desbordes_previstos": 118.60185034123052,
+      "anticipados": 99,
+      "falsas_alarmas": 114,
+      "anticipados_ingenuo": 88,
+      "falsas_alarmas_ingenuo": 358,
+      "sin_desborde": 948,
+      "brier": 0.028124268308611672,
+      "brier_ingenuo": 0.0984501070871531
+    }
+  },
+  "indicadores": {
+    "TEX": {
+      "contenedores": 14,
+      "viajes": 3,
+      "km": 40.104,
+      "hora_fin": "12:00",
+      "horas": 4.0041600000000015,
+      "kg_esperados": 2320.542987691996,
+      "kg_planificados": 2852.3,
+      "carga_por_viaje_planificada": [
+        1274.9,
+        1357.4,
+        220.0
+      ],
+      "coste_km": 16.84368,
+      "coste_conductor": 84.08736000000003,
+      "coste_ruta": 100.93104000000002,
+      "desbordes_ya_ocurridos": 3.689459826332283,
+      "desbordes_nuevos_esperados": 0.36087748202863157,
+      "coste_desbordes_esperado": 10.826324460858947,
+      "coste_total_esperado": 111.75736446085897,
+      "obligatorios": [
+        "TEX-028",
+        "TEX-007",
+        "TEX-044",
+        "TEX-008",
+        "TEX-059",
+        "TEX-040",
+        "TEX-060",
+        "TEX-042",
+        "TEX-046",
+        "TEX-020",
+        "TEX-005",
+        "TEX-001",
+        "TEX-031",
+        "TEX-011"
+      ],
+      "opcionales": [],
+      "aplazados": [],
+      "estado": "óptimo",
+      "optimo_demostrado": true,
+      "avisos": []
+    },
+    "ACE": {
+      "contenedores": 5,
+      "viajes": 1,
+      "km": 21.372,
+      "hora_fin": "09:26",
+      "horas": 1.4382133333333342,
+      "kg_esperados": 466.6645887733574,
+      "kg_planificados": 523.9,
+      "carga_por_viaje_planificada": [
+        523.9
+      ],
+      "coste_km": 5.55672,
+      "coste_conductor": 30.20248000000002,
+      "coste_ruta": 35.75920000000002,
+      "desbordes_ya_ocurridos": 1.0218095757734558,
+      "desbordes_nuevos_esperados": 0.10406242447151888,
+      "coste_desbordes_esperado": 2.0812484894303775,
+      "coste_total_esperado": 37.8404484894304,
+      "obligatorios": [
+        "ACE-016",
+        "ACE-014",
+        "ACE-019",
+        "ACE-017",
+        "ACE-029"
+      ],
+      "opcionales": [],
+      "aplazados": [],
+      "estado": "óptimo",
+      "optimo_demostrado": true,
+      "avisos": []
+    }
+  },
+  "indicadores_segun_sensores": {
+    "TEX": {
+      "contenedores": 14,
+      "viajes": 3,
+      "km": 40.104,
+      "hora_fin": "12:00",
+      "horas": 4.0041600000000015,
+      "kg_esperados": 2359.095432578616,
+      "kg_planificados": 2852.3,
+      "carga_por_viaje_planificada": [
+        1274.9,
+        1357.4,
+        220.0
+      ],
+      "coste_km": 16.84368,
+      "coste_conductor": 84.08736000000003,
+      "coste_ruta": 100.93104000000002,
+      "desbordes_ya_ocurridos": 4.768746782094327,
+      "desbordes_nuevos_esperados": 1.089043131712057,
+      "coste_desbordes_esperado": 32.67129395136171,
+      "coste_total_esperado": 133.60233395136174,
+      "obligatorios": [
+        "TEX-028",
+        "TEX-007",
+        "TEX-044",
+        "TEX-008",
+        "TEX-059",
+        "TEX-040",
+        "TEX-060",
+        "TEX-042",
+        "TEX-046",
+        "TEX-020",
+        "TEX-005",
+        "TEX-001",
+        "TEX-031",
+        "TEX-011"
+      ],
+      "opcionales": [],
+      "aplazados": [],
+      "estado": "óptimo",
+      "optimo_demostrado": true,
+      "avisos": []
+    },
+    "ACE": {
+      "contenedores": 5,
+      "viajes": 1,
+      "km": 21.372,
+      "hora_fin": "09:26",
+      "horas": 1.4382133333333342,
+      "kg_esperados": 482.2935029845191,
+      "kg_planificados": 523.9,
+      "carga_por_viaje_planificada": [
+        523.9
+      ],
+      "coste_km": 5.55672,
+      "coste_conductor": 30.20248000000002,
+      "coste_ruta": 35.75920000000002,
+      "desbordes_ya_ocurridos": 1.0000114260631918,
+      "desbordes_nuevos_esperados": 0.02953656558721102,
+      "coste_desbordes_esperado": 0.5907313117442204,
+      "coste_total_esperado": 36.34993131174424,
+      "obligatorios": [
+        "ACE-016",
+        "ACE-014",
+        "ACE-019",
+        "ACE-017",
+        "ACE-029"
+      ],
+      "opcionales": [],
+      "aplazados": [],
+      "estado": "óptimo",
+      "optimo_demostrado": true,
+      "avisos": []
+    }
+  },
+  "viajes": {
+    "TEX": [
+      [
+        "TEX-042",
+        "TEX-007",
+        "TEX-008",
+        "TEX-031",
+        "TEX-020",
+        "TEX-028"
+      ],
+      [
+        "TEX-059",
+        "TEX-040",
+        "TEX-044",
+        "TEX-001",
+        "TEX-011",
+        "TEX-005",
+        "TEX-046"
+      ],
+      [
+        "TEX-060"
+      ]
+    ],
+    "ACE": [
+      [
+        "ACE-029",
+        "ACE-014",
+        "ACE-016",
+        "ACE-017",
+        "ACE-019"
+      ]
+    ]
+  },
+  "comparacion_escenario1": {
+    "TEX": {
+      "error_medio_nivel_vs_sensores": 6.106457293875355,
+      "sesgo_nivel_vs_sensores": -1.9727844829975127,
+      "en_ambos": [
+        "TEX-005",
+        "TEX-007",
+        "TEX-008",
+        "TEX-028",
+        "TEX-040",
+        "TEX-042",
+        "TEX-044",
+        "TEX-059",
+        "TEX-060"
+      ],
+      "solo_con_sensores": [
+        "TEX-023",
+        "TEX-025",
+        "TEX-030"
+      ],
+      "solo_sin_sensores": [
+        "TEX-001",
+        "TEX-011",
+        "TEX-020",
+        "TEX-031",
+        "TEX-046"
+      ],
+      "p_no_sensores_de_los_que_deja": {
+        "TEX-023": 0.6460505159622849,
+        "TEX-025": 0.11237001237042811,
+        "TEX-030": 0.2351364726767357
+      }
+    },
+    "ACE": {
+      "error_medio_nivel_vs_sensores": 3.1562571481425605,
+      "sesgo_nivel_vs_sensores": -0.8516519399170526,
+      "en_ambos": [
+        "ACE-014",
+        "ACE-016",
+        "ACE-017",
+        "ACE-019"
+      ],
+      "solo_con_sensores": [],
+      "solo_sin_sensores": [
+        "ACE-029"
+      ],
+      "p_no_sensores_de_los_que_deja": {}
+    }
+  },
+  "canibalizacion": [
+    {
+      "nuevo": "TEX-021",
+      "alta": "2026-09-01",
+      "dias_despues": 80,
+      "vecinos": "TEX-020, TEX-022, TEX-023, TEX-024, TEX-025",
+      "n_vecinos": 5,
+      "cambio_vecinos_pct": 6.669044011932312,
+      "cambio_resto_pct": 8.467498186287003,
+      "efecto_pct": -1.6580581320921994,
+      "ic95_pct": [
+        -9.31793948255083,
+        6.648850667547657
+      ]
+    },
+    {
+      "nuevo": "TEX-032",
+      "alta": "2026-06-15",
+      "dias_despues": 116,
+      "vecinos": "TEX-029, TEX-030, TEX-031",
+      "n_vecinos": 3,
+      "cambio_vecinos_pct": -11.765010281137345,
+      "cambio_resto_pct": -11.889666529306087,
+      "efecto_pct": 0.14147744453856248,
+      "ic95_pct": [
+        -15.672291031028617,
+        18.9207631439978
+      ]
+    },
+    {
+      "nuevo": "TEX-060",
+      "alta": "2026-10-05",
+      "dias_despues": 46,
+      "vecinos": "TEX-058, TEX-059",
+      "n_vecinos": 2,
+      "cambio_vecinos_pct": 21.341417565645095,
+      "cambio_resto_pct": 20.524142370042895,
+      "efecto_pct": 0.67810081825177,
+      "ic95_pct": [
+        -9.166706375913837,
+        11.589920170882095
+      ]
+    }
+  ]
+}

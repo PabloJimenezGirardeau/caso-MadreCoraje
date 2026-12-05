@@ -1,0 +1,66 @@
+"""Escenario 2: ruta del 23/11/2026 sin sensores (paso 4)."""
+
+import pytest
+
+from madre_coraje import escenario1
+from madre_coraje.datos import BASE
+from madre_coraje.rutas.plan import validar_plan
+
+TIPOS = ("TEX", "ACE")
+
+
+@pytest.mark.parametrize("tipo", TIPOS)
+def test_ruta_valida_y_cumple_el_riesgo(e2, datos, cfg, tipo):
+    est = e2.estimacion.estimaciones
+    p = escenario1.crear_problema(est, datos, cfg.residuos[tipo], cfg, e2.riesgo_max)
+    s = e2.soluciones[tipo]
+    kg = {c.id: c.kg for c in p.contenedores}
+    assert validar_plan(s.plan, kg, datos.distancias, datos.restringidos, p.residuo, p.jornada) == []
+    riesgo = est[(est["tipo"] == tipo) & (est["p_no"] > e2.riesgo_max)].index
+    assert set(riesgo) <= set(s.visitados)
+    assert not s.aplazados and s.optimo
+
+
+@pytest.mark.parametrize("tipo", TIPOS)
+def test_hoja_de_ruta(e2, tipo):
+    h = e2.hojas[tipo]
+    paradas = h[h["contenedor"] != BASE]
+    assert list(paradas["contenedor"]) == e2.soluciones[tipo].visitados
+    assert (paradas.loc[paradas["zona_centro"] == "sí", "hora_llegada"] < "11:00").all()
+
+
+@pytest.mark.parametrize("tipo", TIPOS)
+def test_curva_de_riesgo(e2, tipo):
+    c = e2.curva[e2.curva["tipo"] == tipo].sort_values("riesgo_max")
+    # Aceptar más riesgo nunca obliga a recoger más ni a gastar más en ruta.
+    assert c["contenedores"].is_monotonic_decreasing
+    assert c["coste_ruta"].diff().dropna().le(1e-6).all()
+    plan = c[c["riesgo_max"] == e2.riesgo_max].iloc[0]
+    assert plan["coste_ruta"] == pytest.approx(e2.indicadores[tipo]["coste_ruta"])
+
+
+def test_comparacion_con_el_escenario1(e2, e1):
+    for tipo in TIPOS:
+        c = e2.comparacion[tipo]
+        a, b = set(e1.soluciones[tipo].visitados), set(e2.soluciones[tipo].visitados)
+        assert set(c["solo_con_sensores"]) == a - b and set(c["solo_sin_sensores"]) == b - a
+        assert c["error_medio_nivel_vs_sensores"] < 10
+    # Sin sensores, el mismo nivel de servicio sale más caro una vez juzgado con los sensores.
+    assert e2.indicadores_sensores["TEX"]["coste_total_esperado"] > e1.indicadores["TEX"]["coste_total_esperado"]
+
+
+def test_comprobacion_con_sensores(e2):
+    for tipo, s in e2.sensores.items():
+        assert s["error_medio_nivel"] < s["error_medio_nivel_ingenuo"], tipo
+        assert s["anticipados"] >= 0.9 * s["desbordes"], tipo
+        assert s["falsas_alarmas"] < s["falsas_alarmas_ingenuo"], tipo
+
+
+def test_tabla_de_contenedores(e2):
+    t = e2.contenedores
+    assert len(t) == 90
+    for col in ("decision", "decision_con_sensores", "lectura_sensor", "cv_llegada",
+                "frecuencia_desborde_historica", "no_anticipados_sensor"):
+        assert col in t.columns
+    recogidos = {i for s in e2.soluciones.values() for i in s.visitados}
+    assert set(t.index[t["decision"].isin(["obligatorio", "opcional"])]) == recogidos

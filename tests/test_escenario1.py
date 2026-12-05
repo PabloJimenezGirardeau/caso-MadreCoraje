@@ -8,11 +8,6 @@ from madre_coraje.rutas.plan import validar_plan
 
 
 @pytest.fixture(scope="session")
-def e1(datos, cfg):
-    return escenario1.ejecutar(datos, cfg)
-
-
-@pytest.fixture(scope="session")
 def problemas(e1, datos, cfg):
     est = e1.contenedores
     return {t: escenario1.crear_problema(est, datos, r, cfg, e1.riesgo_max) for t, r in cfg.residuos.items()}
