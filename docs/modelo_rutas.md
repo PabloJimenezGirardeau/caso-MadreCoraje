@@ -1,8 +1,9 @@
 # Modelo de rutas
 
 Cada día y para cada residuo hay que decidir **qué contenedores se recogen, en qué viajes y en
-qué orden**. Los dos escenarios usan el mismo modelo; solo cambia cómo se estiman los kg y la
-probabilidad de desborde de cada contenedor.
+qué orden**. Los dos escenarios usan el mismo modelo; solo cambia cómo se estiman los kg y las
+probabilidades de desborde de cada contenedor ([escenario1.md](escenario1.md) y
+[escenario2.md](escenario2.md)).
 
 ## Datos
 
@@ -10,8 +11,9 @@ probabilidad de desborde de cada contenedor.
 |---|---|---:|---:|
 | $N$, $0$ | Contenedores y base | | |
 | $d_{ij}$ | Distancia entre $i$ y $j$ (km) | matriz | matriz |
-| $q_i$ | Kg esperados en $i$ | | |
-| $P_i$ | Probabilidad de que $i$ se desborde antes de la siguiente ruta si hoy no se recoge | | |
+| $q_i$ | Kg para planificar la carga: percentil 90 de los kg de $i$ al llegar el camión | | |
+| $P_i^{no}$ | Probabilidad de que $i$ esté desbordado antes de la siguiente ruta si hoy no se recoge | | |
+| $P_i$ | Desbordes nuevos que evita recogerlo hoy: $P_i^{no} - P_i^{ya} - P_i^{si}$ | | |
 | $Q$ | Carga útil (kg) | 1.400 | 600 |
 | $c^{km}$ | Coste por km: vehículo + conductor ($21/25$) | 1,26 € | 1,10 € |
 | $c^{v}$ | Coste por viaje: conductor durante la descarga | 7,00 € | 5,25 € |
@@ -36,7 +38,9 @@ $$
 $$
 
 Los tres primeros términos son el coste de la ruta; el último, el coste esperado de los desbordes
-que no se evitan.
+que no se evitan. $P_i$ descuenta el desborde que ya ha ocurrido ($P_i^{ya}$), que no se deshace
+recogiendo, y el que ocurrirá aunque se recoja ($P_i^{si}$: antes de que llegue el camión o al volver
+a llenarse).
 
 ## Restricciones
 
@@ -49,7 +53,7 @@ que no se evitan.
 | Jornada | $\sum_v D_v < 420$, con $D_v = \tau\sum_{ij} d_{ij}x_{ijv} + s\sum_i y_{iv} + \delta u_v$ |
 | Horas | $S_{v} \ge S_{v-1} + D_{v-1}$; si $x_{0jv}=1$, $t_j \ge S_v + \tau d_{0j}$; si $x_{ijv}=1$, $t_j \ge t_i + s + \tau d_{ij}$ |
 | Ventana del Centro | $t_i + s \le 180$ para $i \in R$ (vaciado terminado a las 11:00) |
-| Nivel de servicio | $y_i = 1$ si $P_i > \rho$ |
+| Nivel de servicio | $y_i = 1$ si $P_i^{no} > \rho$ (incluye los ya desbordados) |
 
 Si los obligatorios no caben en la jornada (regla 5), se reserva sitio del más al menos urgente:
 se recorre la lista por orden de urgencia y cada uno se mantiene obligatorio si cabe junto con los
@@ -61,7 +65,7 @@ sigue siendo obligatorio y la solución indica que la prioridad no está certifi
 
 **1. Filtro de coste.** La matriz cumple la desigualdad triangular (hay una prueba que lo comprueba),
 así que quitar una parada nunca alarga la ruta y visitar $i$ cuesta al menos $c^s$. Si
-$c^d P_i \le c^s$ y no es obligatorio, existe un óptimo que no lo visita. El umbral es
+$c^d P_i \le c^s$ y no es obligatorio ($P_i^{no} \le \rho$), existe un óptimo que no lo visita. El umbral es
 $2{,}10/30 = 7\,\%$ en textil y $1{,}40/20 = 7\,\%$ en aceite.
 
 **2. Tope de viajes.** Si dos viajes consecutivos caben juntos en el vehículo, unirlos ahorra km y una
