@@ -92,6 +92,13 @@ class Escenario2:
 
 
 @dataclass(frozen=True)
+class Simulacion:
+    replicas_comprobacion: int
+    duracion_rachas_dias: float
+    semilla: int
+
+
+@dataclass(frozen=True)
 class Config:
     anio_diagnostico: int
     fecha_plan: str
@@ -101,6 +108,7 @@ class Config:
     planificacion: Planificacion
     escenario1: Escenario1
     escenario2: Escenario2
+    simulacion: Simulacion
 
 
 def a_minutos(hora: str) -> int:
@@ -140,4 +148,5 @@ def cargar_config(ruta: Path = RUTA_CONFIG) -> Config:
         escenario1=Escenario1(**toml["escenario1"]),
         escenario2=Escenario2(**{**toml["escenario2"],
                                  "riesgos_curva": tuple(toml["escenario2"]["riesgos_curva"])}),
+        simulacion=Simulacion(**toml["simulacion"]),
     )

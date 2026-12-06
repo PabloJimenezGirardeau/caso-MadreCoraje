@@ -68,3 +68,9 @@ fecha_corte_entrenamiento = "2026-08-31"   # enunciado: validación con las reco
 fecha_corte_seleccion = "2026-04-30"       # elección del modelo dentro del entrenamiento (mayo-agosto)
 min_contenedores_grupo = 3                 # ubicaciones con menos contenedores se agrupan en «otros»
 radio_vecinos_km = 1.0                     # contenedores nuevos: vecinos que podrían perder carga
+
+[simulacion]
+# Paso 5: un año en un mundo simulado (ver docs/simulacion.md).
+replicas_comprobacion = 10       # réplicas para comprobar el mundo simulado con 2025 y con los sensores
+duracion_rachas_dias = 60.0      # cuánto duran las semanas fuertes o flojas de un contenedor
+semilla = 2027

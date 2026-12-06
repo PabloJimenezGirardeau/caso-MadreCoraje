@@ -1,0 +1,5 @@
+fuente,tipo,subidas,media_laborable,media_fin_de_semana,desv,p10,p90
+sensores,ACE,1192.0,2.0796,1.7665,5.981,-5.89,9.59
+sensores,TEX,2152.0,4.7491,5.2519,7.0119,-3.3,13.6
+simulado,ACE,1217.0,1.874,1.9052,6.1082,-5.9319,9.6303
+simulado,TEX,2120.9,4.7467,5.0066,7.6825,-4.4594,14.3847

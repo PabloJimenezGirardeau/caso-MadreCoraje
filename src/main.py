@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from madre_coraje import diagnostico, escenario1, escenario2
+from madre_coraje import diagnostico, escenario1, escenario2, simulacion
 from madre_coraje.config import RAIZ, cargar_config
 from madre_coraje.datos import cargar_datos
 from madre_coraje.rutas import validacion_motor
@@ -33,6 +33,11 @@ def main() -> None:
     e2 = escenario2.ejecutar(datos, cfg, e1)
     escenario2.guardar(e2, RESULTADOS / "escenario2")
     print(escenario2.informe(e2))
+
+    print("\nPaso 5. Simulación de un año\n", flush=True)
+    sim = simulacion.ejecutar(datos, cfg, e2.estimacion.modelos, diag.indicadores)
+    simulacion.guardar(sim, RESULTADOS / "simulacion")
+    print(simulacion.informe(sim))
 
     print(f"\nResultados guardados en {RESULTADOS.relative_to(RAIZ).as_posix()}/")
 
