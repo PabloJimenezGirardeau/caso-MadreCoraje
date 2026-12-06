@@ -77,6 +77,13 @@ kbd { border: 1px solid var(--regla); border-bottom-width: 2px; border-radius: 4
 .indice a b { font: 500 11px var(--mono); color: var(--tinta-3); margin-right: 4px; }
 .indice a:hover, .indice a.activo { color: var(--tinta); }
 .indice a.activo b { color: var(--tinta); }
+.selector { display: inline-flex; border: 1px solid var(--regla); border-radius: 999px; padding: 3px; }
+.selector button {
+  font: 500 13px var(--sans); color: var(--tinta-2);
+  border: 0; background: none; padding: 5px 16px; border-radius: 999px; cursor: pointer;
+  transition: background .25s, color .25s;
+}
+.selector button[aria-pressed="true"] { background: var(--tinta); color: var(--papel); }
 .residuo { display: flex; border: 1px solid var(--regla); border-radius: 999px; padding: 3px; }
 .residuo button {
   font: 500 13px var(--sans); color: var(--tinta-2);
@@ -355,3 +362,20 @@ text.eje, .eje text { font: 400 11px var(--sans); font-variant-numeric: tabular-
 }
 
 .fichas + .nota { margin-top: 16px; }
+
+/* ---------- hoja de ruta ---------- */
+.hoja { max-width: var(--ancho); margin: 96px auto 0; padding: 32px 32px 0; position: relative; }
+.hoja::before { content: ""; position: absolute; top: 0; left: 32px; right: 32px; border-top: 1px solid var(--tinta); }
+.hoja-cabecera { display: flex; align-items: flex-end; gap: 24px; flex-wrap: wrap; margin-bottom: 8px; }
+.hoja-cabecera > div:first-child { margin-right: auto; }
+.hoja-cabecera h3 { font: 400 28px/1.15 var(--serif); letter-spacing: -.01em; margin: 0; }
+.descargar {
+  font: 500 13px var(--sans); color: var(--papel); background: var(--tinta);
+  border: 0; border-radius: 999px; padding: 9px 18px; cursor: pointer;
+}
+.descargar:hover { background: var(--tinta-2); }
+.fichas-hoja { grid-template-columns: repeat(6, 1fr); margin: 24px 0 28px; }
+.hoja-tabla .tabla td:first-child, .hoja-tabla .tabla th:first-child { width: 48px; }
+.tabla tr.descarga td { color: var(--tinta-2); background: var(--papel-2); font-size: 12px; border-bottom-color: var(--regla); }
+.tabla .marca-centro { font: 500 10px var(--mono); letter-spacing: .04em; text-transform: uppercase; color: var(--tinta-3); margin-left: 6px; }
+@media (max-width: 960px) { .fichas-hoja { grid-template-columns: repeat(2, 1fr); row-gap: 12px; } .fichas-hoja div:nth-child(odd) { padding-left: 0; border-left: 0; } }

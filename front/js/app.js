@@ -190,6 +190,51 @@
     actualizar();
   }
 
+  // ---------------------------------------------------------------- hoja de ruta (selector de escenario y descarga)
+  function hojaRuta() {
+    let esc = "con";
+    const botones = document.querySelectorAll("#selector-escenario button");
+    const datosHoja = (t) => ({
+      filas: (esc === "con" ? D.escenario1 : D.escenario2)["hoja_de_ruta_" + t],
+      ind: (esc === "con" ? D.escenario1 : D.escenario2).resumen.indicadores[t],
+    });
+    const kg = (x) => fmt.n(x, 1) + "\u00a0kg";
+    function pintar() {
+      const t = MC.estado.tipo, { filas, ind } = datosHoja(t);
+      document.getElementById("hoja-fichas").innerHTML = [
+        ["Contenedores", fmt.n(ind.contenedores)], ["Viajes", fmt.n(ind.viajes)], ["Recorrido", fmt.km(ind.km)],
+        ["Vuelta a la base", ind.hora_fin], ["Coste de la ruta", fmt.eur(ind.coste_ruta, 2)],
+        ["Desbordes esperados", fmt.n(ind.desbordes_nuevos_esperados, 2)],
+      ].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
+      const cuerpo = filas.map((f) => f.contenedor === "BASE"
+        ? `<tr class="descarga"><td></td><td colspan="6">Descarga en la base a las ${f.hora_llegada} · fin del viaje ${f.viaje}: ${kg(f.carga_acumulada_kg)} esperados, ${kg(f.kg_p95_viaje)} en el peor caso razonable (p95), probabilidad de que no quepa ${fmt.p(f.prob_no_cabe)}</td></tr>`
+        : `<tr><td class="n">${f.orden}</td><td>${f.contenedor}${f.zona_centro === "sí" ? '<span class="marca-centro">centro</span>' : ""}</td><td>${f.barrio}</td><td>${f.ubicacion}</td><td class="n">${f.hora_llegada}</td><td class="n">${kg(f.kg_esperados)}</td><td class="n">${fmt.pct(f.nivel_estimado_pct, 0)}</td></tr>`).join("");
+      document.getElementById("hoja-tabla").innerHTML = `<table class="tabla"><thead><tr><th class="n">Orden</th><th>Contenedor</th><th>Barrio</th><th>Ubicación</th><th class="n">Llegada</th><th class="n">Kg esperados</th><th class="n">Nivel estimado</th></tr></thead><tbody>${cuerpo}</tbody></table>`;
+    }
+    function descargar() {
+      const t = MC.estado.tipo, { filas } = datosHoja(t);
+      const num = (x, d = 1) => (x == null ? "" : x.toFixed(d).replace(".", ","));
+      const lineas = [["orden", "viaje", "contenedor", "barrio", "ubicacion", "hora_llegada", "kg_esperados", "carga_acumulada_kg", "nivel_estimado_pct", "zona_centro"].join(";")];
+      filas.forEach((f) => lineas.push([f.orden ?? "", f.viaje, f.contenedor === "BASE" ? "BASE (descarga)" : f.contenedor, f.barrio, f.ubicacion, f.hora_llegada,
+        num(f.kg_esperados), num(f.carga_acumulada_kg), num(f.nivel_estimado_pct), f.zona_centro ?? ""].join(";")));
+      const blob = new Blob(["\ufeff" + lineas.join("\r\n")], { type: "text/csv;charset=utf-8" });
+      const enlace = Object.assign(document.createElement("a"), {
+        href: URL.createObjectURL(blob),
+        download: `hoja_de_ruta_${MC.nombre(t)}_${esc}_sensores_${P.general.fecha_plan}.csv`,
+      });
+      document.body.appendChild(enlace); enlace.click(); enlace.remove();
+      setTimeout(() => URL.revokeObjectURL(enlace.href), 1000);
+    }
+    botones.forEach((b) => b.addEventListener("click", () => {
+      esc = b.dataset.esc;
+      botones.forEach((x) => x.setAttribute("aria-pressed", x === b));
+      pintar();
+    }));
+    document.getElementById("descargar").addEventListener("click", descargar);
+    MC.alCambiarTipo(pintar);
+    pintar();
+  }
+
   // ---------------------------------------------------------------- decisión y método
   function condiciones() {
     const ps = D.sensibilidad.precio_sensor.filter((d) => d.tipo === "TEX");
@@ -255,7 +300,7 @@
     const apar = new IntersectionObserver((entradas) => {
       entradas.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("visto"); apar.unobserve(e.target); } });
     }, { rootMargin: "0px 0px -12% 0px" });
-    document.querySelectorAll(".capitulo:not(.relato) .cabecera, .texto, .simulador, .margen, .veredictos li, .condiciones, .metodo-rejilla").forEach((el) => { el.classList.add("aparece"); apar.observe(el); });
+    document.querySelectorAll(".capitulo:not(.relato) .cabecera, .texto, .simulador, .margen, .veredictos li, .condiciones, .metodo-rejilla, .hoja").forEach((el) => { el.classList.add("aparece"); apar.observe(el); });
 
     // los gráficos se dibujan animados la primera vez que entran en pantalla
     const graf = new IntersectionObserver((entradas) => {
@@ -294,6 +339,7 @@
     portada();
     condiciones();
     metodo();
+    hojaRuta();
     simulador();
     MC.repintar(false);
     relato();
