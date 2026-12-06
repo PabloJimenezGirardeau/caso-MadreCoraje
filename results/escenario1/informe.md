@@ -14,8 +14,10 @@ Riesgo máximo: 7 %. Se recoge todo contenedor con más probabilidad que esa de 
 | Coste de la ruta (€) | 81,29 | 34,30 |
 | Desbordes ya ocurridos a las 06:00 | 4,77 | 1,00 |
 | Desbordes nuevos esperados | 0,19 | 0,04 |
-| Coste total esperado (€) | 87,11 | 35,14 |
-| Óptimo demostrado | sí | sí |
+| Coste total esperado (€) | 86,97 | 35,13 |
+| Óptimo del modelo linealizado | sí | sí |
+| Riesgo de carga verificado (convolución) | sí | sí |
+| Plan de carga | probabilístico | probabilístico |
 | Aplazados | ninguno | ninguno |
 
 ## Textil: viajes
@@ -23,13 +25,13 @@ Riesgo máximo: 7 %. Se recoge todo contenedor con más probabilidad que esa de 
 - Viaje 1: TEX-060 → TEX-059 → TEX-040 → TEX-044 → TEX-042
 - Viaje 2: TEX-028 → TEX-025 → TEX-023 → TEX-030 → TEX-008 → TEX-007 → TEX-005
 
-Recogiendo solo los ya desbordados y lo que compense en coste se recogerían 8 contenedores, con un coste total esperado de 79,32 € y 0,74 desbordes nuevos esperados. Con el riesgo máximo: 87,11 € y 0,19.
+Recogiendo solo los ya desbordados y lo que compense en coste se recogerían 8 contenedores, con un coste total esperado de 79,42 € y 0,74 desbordes nuevos esperados. Con el riesgo máximo: 86,97 € y 0,19.
 
 ## Aceite: viajes
 
 - Viaje 1: ACE-014 → ACE-016 → ACE-017 → ACE-019
 
-Recogiendo solo los ya desbordados y lo que compense en coste se recogerían 4 contenedores, con un coste total esperado de 35,14 € y 0,04 desbordes nuevos esperados. Con el riesgo máximo: 35,14 € y 0,04.
+Recogiendo solo los ya desbordados y lo que compense en coste se recogerían 4 contenedores, con un coste total esperado de 35,13 € y 0,04 desbordes nuevos esperados. Con el riesgo máximo: 35,13 € y 0,04.
 
 ## Validación (ajuste hasta el corte, predicción después)
 

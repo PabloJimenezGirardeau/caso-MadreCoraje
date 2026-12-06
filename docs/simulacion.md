@@ -98,9 +98,13 @@ políticas en una réplica se debe a la política y no a la suerte. El código e
 Los días de ruta son los del calendario (textil lunes, miércoles y viernes; aceite los lunes). Cada
 día de ruta se usa el mismo motor que en los pasos 3 y 4 (umbral del 7 % y restricción de carga del
 5 %), con la heurística en lugar de CP-SAT para que el año sea abordable. Luego el camión recorre la
-ruta en el mundo simulado: en cada parada encuentra el nivel real a esa hora, y si un viaje lleva
-más kg de los que caben, hace una descarga extra y se cobra (ida y vuelta a la nave y el tiempo de
-descarga). Los desbordes se cuentan igual en todas las políticas, una vez por llenado.
+ruta en el mundo simulado y en cada parada encuentra el nivel real a esa hora. El vehículo nunca va
+sobrecargado: si un contenedor no cabe en lo que le queda, el conductor va a la base, descarga y
+vuelve a por él. Se cobran los km de ida y vuelta, el tiempo del conductor y la descarga. El desvío
+retrasa el resto del día, y una parada que ya no llega a tiempo a la jornada o a la ventana del
+Centro se pierde: el contenedor sigue llenándose y, si desborda, cuenta. Los desbordes se cuentan
+igual en todas las políticas, una vez por llenado (un episodio que dura varios días se cobra una
+vez).
 
 El nivel de partida de cada contenedor se sortea de lo que daban los sensores el 23/11.
 
@@ -121,13 +125,13 @@ réplica: media y, entre paréntesis, percentiles 5 y 95 de las réplicas.
 
 | Textil | Sensores | Visitas | Km | % casi vacíos | Desbordes | Ruta | Desbordes € | Sensores € | Total | Frente a sin sensores |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Rutas fijas | 0 | 1.570 | 4.129 | 4,6 | 342,4 | 10.853 | 10.272 | 0 | 21.125 | +6.724 (+6.157 a +7.428) |
-| **Sin sensores** | 0 | 1.907 | 5.168 | 2,8 | 58,9 | 12.634 | 1.767 | 0 | **14.401** | — |
-| Con sensores | 60 | 1.554 | 4.720 | 0,6 | 45,2 | 11.142 | 1.356 | 3.276 | 15.774 | +1.373 (+1.045 a +1.673) |
-| Sensores en el 10 % | 6 | 1.797 | 5.035 | 1,2 | 59,9 | 12.167 | 1.797 | 328 | 14.291 | −110 (−362 a +81) |
-| Sensores en el 25 % | 15 | 1.726 | 4.974 | 0,6 | 58,4 | 11.911 | 1.752 | 819 | 14.482 | +81 (−113 a +297) |
-| Sensores en el 50 % | 30 | 1.654 | 4.904 | 0,6 | 52,5 | 11.631 | 1.575 | 1.638 | 14.844 | +444 (+42 a +749) |
-| Sensores en el 75 % | 45 | 1.599 | 4.818 | 0,6 | 46,6 | 11.379 | 1.398 | 2.457 | 15.234 | +833 (+482 a +1.144) |
+| Rutas fijas | 0 | 1.570 | 4.129 | 4,6 | 342,4 | 10.853 | 10.272 | 0 | 21.125 | +6.742 (+6.200 a +7.428) |
+| **Sin sensores** | 0 | 1.906 | 5.172 | 2,8 | 58,3 | 12.634 | 1.749 | 0 | **14.383** | — |
+| Con sensores | 60 | 1.554 | 4.721 | 0,6 | 45,4 | 11.140 | 1.362 | 3.276 | 15.778 | +1.396 (+1.095 a +1.699) |
+| Sensores en el 10 % | 6 | 1.796 | 5.035 | 1,2 | 60,0 | 12.162 | 1.800 | 328 | 14.290 | −93 (−323 a +87) |
+| Sensores en el 25 % | 15 | 1.726 | 4.975 | 0,6 | 58,5 | 11.907 | 1.755 | 819 | 14.481 | +99 (−52 a +322) |
+| Sensores en el 50 % | 30 | 1.654 | 4.906 | 0,6 | 52,7 | 11.630 | 1.581 | 1.638 | 14.849 | +467 (+97 a +766) |
+| Sensores en el 75 % | 45 | 1.598 | 4.818 | 0,6 | 46,7 | 11.378 | 1.401 | 2.457 | 15.236 | +854 (+539 a +1.144) |
 
 | Aceite | Sensores | Visitas | Km | % casi vacíos | Desbordes | Ruta | Desbordes € | Sensores € | Total | Frente a sin sensores |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -141,44 +145,48 @@ réplica: media y, entre paréntesis, percentiles 5 y 95 de las réplicas.
 
 **Lo que más ahorra es dejar las rutas fijas.** Sin sensores, planificar cada día con el estimador
 del histórico cuesta unos 1.800 € más de ruta al año en textil (más visitas y más km), pero evita
-unos 280 desbordes (8.500 €). En total, 6.700 € al año menos en textil y 1.300 € en aceite. Las rutas
+unos 280 desbordes (8.500 €). En total, 6.700 € al año menos en textil y 1.300 € en aceite.
+
+Las descargas extra son raras con el 5 %: 2,7 al año en textil sin sensores (54 € en total) y 1,8 con
+sensores; por su retraso se pierde menos de una parada al año. Con las rutas fijas, que no planifican
+la carga, son 7 en textil y 5 en aceite. Las rutas
 fijas desbordan más que en 2025 (342 frente a unos 270) porque el mundo simulado sigue la tendencia
 creciente del paso 4.
 
 **Los sensores ahorran, pero menos de lo que cuestan.** En textil los 60 sensores quitan un 19 % de
-las visitas y un 9 % de los km, bajan los casi vacíos del 2,8 % al 0,6 % y evitan 14 desbordes. En
-total ahorran unos 1.900 € al año (1.490 de ruta y 410 de desbordes), y cuestan 3.276 €. En aceite
+las visitas y un 9 % de los km, bajan los casi vacíos del 2,8 % al 0,6 % y evitan 13 desbordes. En
+total ahorran unos 1.880 € al año (1.490 de ruta y 390 de desbordes), y cuestan 3.276 €. En aceite
 casi no ahorran (unos 45 € al año): la ruta es semanal, desborda poco sin sensores y la subida diaria
 (2 puntos) es más pequeña que el error del sensor. Por eso con sensores desborda incluso algo más,
 dentro del ruido de las réplicas.
 
 **Sensorizar solo una parte no cambia la conclusión.** Lo mejor en textil es sensorizar el 10 % (6
-contenedores, los de más valor en las réplicas piloto): ahorra 110 € al año de media, pero el
-intervalo va de −362 a +81 €. Es prácticamente un empate con no sensorizar. Cuantos más sensores, más
+contenedores, los de más valor en las réplicas piloto): ahorra 93 € al año de media, pero el
+intervalo va de −323 a +87 €. Es prácticamente un empate con no sensorizar. Cuantos más sensores, más
 caro, porque los primeros son los que más valen y los siguientes valen menos que lo que cuestan.
 
 ## 6. Decisión
 
 | | Textil | Aceite | Total |
 |---|---:|---:|---:|
-| Sensorización completa frente a ninguna (€/año) | +1.373 | +1.594 | +2.967 |
-| Ahorro de ruta y desbordes con sensores (€/año) | 1.902 | 44 | 1.946 |
+| Sensorización completa frente a ninguna (€/año) | +1.396 | +1.594 | +2.990 |
+| Ahorro de ruta y desbordes con sensores (€/año) | 1.881 | 44 | 1.925 |
 | Cuotas de los sensores (€/año) | 1.296 | 648 | 1.944 |
 | Inversión inicial (€) | 9.900 | 4.950 | 14.850 |
 
-Con 90 sensores, lo que ahorran en ruta y desbordes apenas paga las cuotas. La inversión de 14.850 €
+Con 90 sensores, lo que ahorran en ruta y desbordes ni siquiera paga las cuotas. La inversión de 14.850 €
 no se recupera nunca.
 
 - **Aceite: sin sensores.** Todas las políticas con sensores cuestan más, en todas las réplicas.
 - **Textil: sin sensores, o como mucho unos 6 en los contenedores de más valor.** Esos 6 se pagarían
-  en unos 3 años (990 € de inversión; ahorran 437 € al año menos 130 € de cuotas). Pero la diferencia
+  en unos 3,4 años (990 € de inversión; ahorran 420 € al año menos 130 € de cuotas). Pero la diferencia
   con no sensorizar está dentro del ruido de la simulación, así que no es una razón para invertir.
 - **Lo importante es cambiar las rutas fijas por rutas dinámicas con el estimador del histórico.**
   Eso ahorra unos 8.000 € al año sin comprar nada.
 
 ¿Cuánto tendría que costar un sensor para que compensara? En textil la sensorización completa ahorra
-1.902 € al año: unos 32 € por sensor y año, frente a los 54,60 € actuales. Con la cuota de 1,80 € al
-mes, la instalación tendría que bajar de 165 a unos 50 €. Esta frontera, y su dependencia de la
+1.881 € al año: unos 31 € por sensor y año, frente a los 54,60 € actuales. Con la cuota de 1,80 € al
+mes, la instalación tendría que bajar de 165 a unos 49 €. Esta frontera, y su dependencia de la
 duración de las rachas y del coste del desborde, es lo que estudia el paso 6.
 
 ## 7. Limitaciones

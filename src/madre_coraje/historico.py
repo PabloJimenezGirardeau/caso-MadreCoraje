@@ -679,6 +679,7 @@ def estimar_contenedor(m: Modelo, i: str, ultimo: int, pos: dict[str, float], ca
     return {
         "id": i, "lectura": np.nan, "nivel": nivel, "ritmo": ritmo, "p_ya": p_ya, "p_no": p_no,
         "p_si": min(1.0, max(0.0, p_llegada - p_ya) + relleno),
+        "p_antes": max(0.0, p_llegada - p_ya), "p_relleno": relleno,
         "kg_esperado": kg_medio,
         "kg_desv": kg_desv,
         "dias_hasta_lleno": max(0.0, (LLENO - nivel) / ritmo) if ritmo > 0 else float("inf"),

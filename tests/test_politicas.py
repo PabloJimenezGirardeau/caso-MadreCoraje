@@ -64,3 +64,22 @@ def test_se_guarda(corta, tmp_path):
         assert (tmp_path / f).exists(), f
     assert "Un año con cada política" in (tmp_path / "informe.md").read_text(encoding="utf-8")
     assert not any(c.endswith("_por_contenedor") for c in pd.read_csv(tmp_path / "anual_por_replica.csv").columns)
+
+
+def test_contingencia_si_no_cabe(datos, cfg, e1, e2):
+    """Planificando casi con la media (α = 0,45) hay viajes que no caben: el camión descarga, se
+    cobra el desvío y nunca circula con más de la carga útil."""
+    sc = replace(cfg.simulacion, dias=28)
+    c = replace(cfg, simulacion=sc, planificacion=replace(cfg.planificacion, riesgo_carga_viaje=0.45))
+    ctx = simulacion.Contexto(datos, c, e2.estimacion.modelos,
+                              e2.estimacion.estimaciones["ultimo_dia"].astype(float).to_dict(),
+                              e1.estimacion.ajustes, e1.estimacion.sigma,
+                              simulacion.sensores.estimar_dias_semana(simulacion.sensores.construir_series(datos)),
+                              {t: (m.bandas.t1, m.bandas.t2) for t, m in e2.estimacion.modelos.items()})
+    simulacion._iniciar(ctx)
+    filas = {f["tipo"]: f for f in simulacion._replica((3, "sin sensores", frozenset()))}
+    tex = filas["TEX"]
+    assert tex["descargas_extra"] >= 1
+    r, j = cfg.residuos["TEX"], cfg.jornada
+    # Cada descarga extra cuesta al menos el tiempo de descarga, y algo de km.
+    assert tex["coste_descargas_extra"] / tex["descargas_extra"] > r.min_descarga / 60 * j.conductor_eur_h

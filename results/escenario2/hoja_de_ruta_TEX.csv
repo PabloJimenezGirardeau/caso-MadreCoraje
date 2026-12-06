@@ -1,17 +1,17 @@
-orden,viaje,contenedor,barrio,ubicacion,hora_llegada,kg_esperados,carga_acumulada_kg,nivel_estimado_pct,motivo,zona_centro,kg_p95_viaje,margen_kg,prob_no_cabe
-1,1,TEX-042,La Granja,punto limpio,08:10,148.4,148.4,65.9,obligatorio,,,,
-2,1,TEX-001,Centro,calle,08:25,98.0,246.3,42.6,obligatorio,sí,,,
-3,1,TEX-007,San Miguel,punto limpio,08:32,212.7,459.0,96.1,obligatorio,,,,
-4,1,TEX-008,San Miguel,supermercado,08:39,196.8,655.8,88.6,obligatorio,,,,
-5,1,TEX-031,Hijuela de Lérida,supermercado,08:49,144.7,800.5,64.7,obligatorio,,,,
-6,1,TEX-020,La Plata,calle,09:00,161.3,961.9,72.1,obligatorio,,,,
-7,1,TEX-028,Picadueñas,supermercado,09:10,218.8,1180.6,99.1,obligatorio,,,,
-,1,BASE,Guadalcacín,descarga en la base,09:34,1180.6,1180.6,,,,1315.6,84.4,0.0036
-8,2,TEX-060,Guadalcacín,parroquia,09:56,175.3,175.3,78.2,obligatorio,,,,
-9,2,TEX-059,Guadalcacín,calle,10:03,189.3,364.6,84.6,obligatorio,,,,
-10,2,TEX-040,La Granja,calle,10:18,187.9,552.5,84.2,obligatorio,,,,
-11,2,TEX-044,La Granja,supermercado,10:26,212.5,764.9,95.9,obligatorio,,,,
-12,2,TEX-005,Centro,punto limpio,10:39,126.9,891.8,55.0,obligatorio,sí,,,
-13,2,TEX-011,Santiago,calle,10:47,113.8,1005.5,49.2,obligatorio,,,,
-14,2,TEX-046,Zona Norte,parroquia,11:01,152.5,1158.0,66.9,obligatorio,,,,
-,2,BASE,Guadalcacín,descarga en la base,11:18,1158.0,1158.0,,,,1302.4,97.6,0.0023
+orden,viaje,contenedor,barrio,ubicacion,hora_llegada,kg_esperados,carga_acumulada_kg,nivel_estimado_pct,motivo,zona_centro,plan_carga,kg_p95_viaje,margen_kg,prob_no_cabe
+1,1,TEX-042,La Granja,punto limpio,08:10,148.4,148.4,65.9,obligatorio,,,,,
+2,1,TEX-001,Centro,calle,08:25,98.0,246.4,42.6,obligatorio,sí,,,,
+3,1,TEX-007,San Miguel,punto limpio,08:32,212.7,459.0,96.1,obligatorio,,,,,
+4,1,TEX-008,San Miguel,supermercado,08:39,196.8,655.8,88.6,obligatorio,,,,,
+5,1,TEX-031,Hijuela de Lérida,supermercado,08:49,144.8,800.6,64.7,obligatorio,,,,,
+6,1,TEX-020,La Plata,calle,09:00,161.3,961.9,72.1,obligatorio,,,,,
+7,1,TEX-028,Picadueñas,supermercado,09:10,218.8,1180.7,99.1,obligatorio,,,,,
+,1,BASE,Guadalcacín,descarga en la base,09:34,1180.7,1180.7,,,,probabilístico,1315.6,84.4,0.0036
+8,2,TEX-060,Guadalcacín,parroquia,09:56,175.3,175.3,78.2,obligatorio,,,,,
+9,2,TEX-059,Guadalcacín,calle,10:03,189.3,364.6,84.6,obligatorio,,,,,
+10,2,TEX-040,La Granja,calle,10:18,187.9,552.5,84.2,obligatorio,,,,,
+11,2,TEX-044,La Granja,supermercado,10:26,212.5,764.9,95.9,obligatorio,,,,,
+12,2,TEX-005,Centro,punto limpio,10:39,126.9,891.8,55.0,obligatorio,sí,,,,
+13,2,TEX-011,Santiago,calle,10:47,113.8,1005.6,49.2,obligatorio,,,,,
+14,2,TEX-046,Zona Norte,parroquia,11:01,152.5,1158.1,66.9,obligatorio,,,,,
+,2,BASE,Guadalcacín,descarga en la base,11:18,1158.1,1158.1,,,,probabilístico,1302.4,97.6,0.0023

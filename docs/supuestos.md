@@ -44,9 +44,14 @@ El enunciado deja algunos puntos abiertos. Estas son las decisiones tomadas y su
 - **Desbordes ya ocurridos.** No se pueden evitar: no cuentan como ahorro al recoger y se informan
   aparte. Los contenedores ya desbordados se recogen siempre.
 - **Carga.** Cada viaje debe caber en el vehículo con un 95 % de probabilidad, con los kg de cada
-  contenedor a la hora real de llegada y contenedores independientes (correlación medida ≈ 0). Si no
-  cabe, el conductor vuelve a descargar antes. Justificación en
+  contenedor a la hora real de llegada y contenedores independientes (correlación medida ≈ 0). El 5 %
+  es por viaje, no por día. Nunca se circula con sobrecarga: si un contenedor no cabe, el conductor ve
+  el nivel al abrirlo (también en aceite), vuelve a descargar y regresa; el retraso puede hacer perder
+  paradas, y en el paso 5 se cobra todo. Si el plan probabilístico no cumple tras 6 intentos, se usa el
+  respaldo físico (cada contenedor lleno). Justificación en
   [modelo_rutas.md](modelo_rutas.md#carga-con-kg-inciertos).
+- **Desbordes a la hora real.** Los contenedores se eligen con la llegada nominal de las 09:00 y los
+  desbordes se evalúan después a la hora real de cada parada, igual en los dos escenarios.
 - **Recogidas.** Las fechas de vaciado salen del histórico; la lectura de un día de recogida ya sale
   vaciada.
 - **Llegada del camión.** Se supone 3 horas después de la lectura para estimar los kg.

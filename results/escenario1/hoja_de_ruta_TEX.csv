@@ -1,15 +1,15 @@
-orden,viaje,contenedor,barrio,ubicacion,hora_llegada,kg_esperados,carga_acumulada_kg,nivel_estimado_pct,motivo,zona_centro,kg_p95_viaje,margen_kg,prob_no_cabe
-1,1,TEX-060,Guadalcacín,parroquia,08:01,178.5,178.5,80.5,obligatorio,,,,
-2,1,TEX-059,Guadalcacín,calle,08:09,219.1,397.6,99.5,obligatorio,,,,
-3,1,TEX-040,La Granja,calle,08:24,199.0,596.6,89.8,obligatorio,,,,
-4,1,TEX-044,La Granja,supermercado,08:32,220.0,816.6,100.0,obligatorio,,,,
-5,1,TEX-042,La Granja,punto limpio,08:40,130.1,946.7,57.9,obligatorio,,,,
-,1,BASE,Guadalcacín,descarga en la base,08:56,946.7,946.7,,,,972.4,427.6,0.0
-6,2,TEX-028,Picadueñas,supermercado,09:34,220.0,220.0,100.0,obligatorio,,,,
-7,2,TEX-025,Picadueñas,punto limpio,09:43,169.1,389.1,75.8,obligatorio,,,,
-8,2,TEX-023,La Plata,calle,09:52,200.7,589.7,90.3,obligatorio,,,,
-9,2,TEX-030,Hijuela de Lérida,calle,10:01,186.9,776.7,84.1,obligatorio,,,,
-10,2,TEX-008,San Miguel,supermercado,10:12,220.0,996.6,100.0,obligatorio,,,,
-11,2,TEX-007,San Miguel,punto limpio,10:19,219.9,1216.5,99.9,obligatorio,,,,
-12,2,TEX-005,Centro,punto limpio,10:28,145.3,1361.8,64.1,obligatorio,sí,,,
-,2,BASE,Guadalcacín,descarga en la base,10:52,1361.8,1361.8,,,,1390.4,9.6,0.0119
+orden,viaje,contenedor,barrio,ubicacion,hora_llegada,kg_esperados,carga_acumulada_kg,nivel_estimado_pct,motivo,zona_centro,plan_carga,kg_p95_viaje,margen_kg,prob_no_cabe
+1,1,TEX-060,Guadalcacín,parroquia,08:01,178.5,178.5,80.5,obligatorio,,,,,
+2,1,TEX-059,Guadalcacín,calle,08:09,219.1,397.6,99.5,obligatorio,,,,,
+3,1,TEX-040,La Granja,calle,08:24,199.0,596.6,89.8,obligatorio,,,,,
+4,1,TEX-044,La Granja,supermercado,08:32,220.0,816.6,100.0,obligatorio,,,,,
+5,1,TEX-042,La Granja,punto limpio,08:40,130.1,946.7,57.9,obligatorio,,,,,
+,1,BASE,Guadalcacín,descarga en la base,08:56,946.7,946.7,,,,probabilístico,972.4,427.6,0.0
+6,2,TEX-028,Picadueñas,supermercado,09:34,220.0,220.0,100.0,obligatorio,,,,,
+7,2,TEX-025,Picadueñas,punto limpio,09:43,169.1,389.1,75.8,obligatorio,,,,,
+8,2,TEX-023,La Plata,calle,09:52,200.7,589.7,90.3,obligatorio,,,,,
+9,2,TEX-030,Hijuela de Lérida,calle,10:01,187.0,776.7,84.1,obligatorio,,,,,
+10,2,TEX-008,San Miguel,supermercado,10:12,220.0,996.6,100.0,obligatorio,,,,,
+11,2,TEX-007,San Miguel,punto limpio,10:19,219.9,1216.5,99.9,obligatorio,,,,,
+12,2,TEX-005,Centro,punto limpio,10:28,145.3,1361.8,64.1,obligatorio,sí,,,,
+,2,BASE,Guadalcacín,descarga en la base,10:52,1361.8,1361.8,,,,probabilístico,1390.4,9.6,0.012

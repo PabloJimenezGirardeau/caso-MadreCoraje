@@ -253,3 +253,26 @@ def test_cabe_distingue_sin_respuesta_de_imposible(datos, cfg, monkeypatch):
     for estado, esperado in ((cpsat.SIN_RESPUESTA, None), (cpsat.IMPOSIBLE, False)):
         monkeypatch.setattr(cpsat, "_resolver_modelo", lambda *a, e=estado, **k: (e, None, None))
         assert cpsat._cabe(p, ids, 1.0) is esperado
+
+
+def test_benchmark_solo_compara_lo_comparable():
+    """Revisión: sin óptimo demostrado, con otras prioridades o con referencia cero no hay exceso."""
+    import pandas as pd
+    from madre_coraje.rutas import validacion_motor as vm
+    t = pd.DataFrame({
+        "optimo_demostrado": [True, False, True, True, True],
+        "misma_prioridad_5": [True, True, False, True, True],
+        "exacto": [100.0, 100.0, 100.0, 0.0, 100.0],
+        "heuristica_5": [101.0, 90.0, 80.0, 5.0, 99.0],
+        "s_heuristica_5": [0.1] * 5, "s_exacto": [0.1] * 5, "valida": [True] * 5,
+    })
+    r = vm.marcar_comparables(t, iteraciones=(5,))
+    assert r["comparable_5"].tolist() == [True, False, False, False, True]
+    assert r["exceso_pct_5"].iloc[0] == pytest.approx(1.0) and r["exceso_pct_5"].iloc[1:4].isna().all()
+    # Por debajo de un óptimo demostrado: no cuenta como acierto, se señala.
+    vm.ITERACIONES, antes = (5,), vm.ITERACIONES
+    try:
+        texto = vm.resumen_texto(r)
+    finally:
+        vm.ITERACIONES = antes
+    assert "2 de 5 comparables" in texto and "coincide en 0" in texto and "por debajo del óptimo" in texto

@@ -1,6 +1,6 @@
-orden,viaje,contenedor,barrio,ubicacion,hora_llegada,kg_esperados,carga_acumulada_kg,nivel_estimado_pct,motivo,zona_centro,kg_p95_viaje,margen_kg,prob_no_cabe
-1,1,ACE-014,Picadueñas,calle,08:18,112.4,112.4,86.2,obligatorio,,,,
-2,1,ACE-016,Hijuela de Lérida,supermercado,08:28,130.0,242.4,100.0,obligatorio,,,,
-3,1,ACE-017,Hijuela de Lérida,zona de bares,08:34,54.4,296.8,41.1,obligatorio,,,,
-4,1,ACE-019,Chapín,supermercado,08:50,92.7,389.5,70.9,obligatorio,,,,
-,1,BASE,Guadalcacín,descarga en la base,09:07,389.5,389.5,,,,401.7,198.3,0.0
+orden,viaje,contenedor,barrio,ubicacion,hora_llegada,kg_esperados,carga_acumulada_kg,nivel_estimado_pct,motivo,zona_centro,plan_carga,kg_p95_viaje,margen_kg,prob_no_cabe
+1,1,ACE-014,Picadueñas,calle,08:18,112.4,112.4,86.2,obligatorio,,,,,
+2,1,ACE-016,Hijuela de Lérida,supermercado,08:28,130.0,242.4,100.0,obligatorio,,,,,
+3,1,ACE-017,Hijuela de Lérida,zona de bares,08:34,54.4,296.9,41.1,obligatorio,,,,,
+4,1,ACE-019,Chapín,supermercado,08:50,92.7,389.5,70.9,obligatorio,,,,,
+,1,BASE,Guadalcacín,descarga en la base,09:07,389.5,389.5,,,,probabilístico,401.7,198.3,0.0

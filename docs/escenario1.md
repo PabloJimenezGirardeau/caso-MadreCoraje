@@ -66,8 +66,8 @@ Era la decisión abierta del escenario. Se compararon dos políticas el mismo d�
 
 | Textil, 23/11 | Contenedores | Km | Fin | Ruta | Desbordes nuevos esperados | Coste total esperado |
 |---|---:|---:|---:|---:|---:|---:|
-| Solo coste (se recogen los ya desbordados y lo que compense) | 8 | 21,0 | 10:18 | 57,23 € | 0,74 | 79,32 € |
-| **Riesgo máximo 7 %** | 12 | 33,4 | 11:12 | 81,29 € | 0,19 | 87,11 € |
+| Solo coste (se recogen los ya desbordados y lo que compense) | 8 | 21,0 | 10:18 | 57,23 € | 0,74 | 79,42 € |
+| **Riesgo máximo 7 %** | 12 | 33,4 | 11:12 | 81,29 € | 0,19 | 86,97 € |
 
 En aceite las dos coinciden: 4 contenedores, 21,3 km, fin a las 09:22, 34,30 €.
 
@@ -82,12 +82,12 @@ Se elige el 7 % por cuatro motivos:
    (1,40 € / 20 €). Por debajo, ni siquiera compensa parar al pasar por delante.
 3. **Los 30 € por desborde se quedan cortos.** Cuentan limpieza, quejas y material, pero no el riesgo
    para la concesión del espacio público por parte del ayuntamiento, que es lo que más preocupa a la
-   entidad. Con el 7 % la ruta cuesta 24,07 € más y se evitan 0,54 desbordes esperados. Elegirla
+   entidad. Con el 7 % la ruta cuesta 24,07 € más y se evitan 0,55 desbordes esperados. Elegirla
    equivale a valorar cada desborde en unos 44 € en lugar de 30.
 4. **Que la ruta valga para todo.** Con el 7 % se planifica siempre igual, tanto si el camión va lleno
    como si va vacío, y el resultado es fácil de explicar al conductor y a la delegada.
 
-El precio de la decisión se presenta tal cual: **cumplir la regla 4 cuesta 7,78 € más ese día en
+El precio de la decisión se presenta tal cual: **cumplir la regla 4 cuesta 7,55 € más ese día en
 textil.** El análisis de sensibilidad (paso 6) dirá a partir de qué valor del desborde se justifica.
 
 ## 4. Resultado del 23/11/2026
@@ -103,8 +103,17 @@ textil.** El análisis de sensibilidad (paso 6) dirá a partir de qué valor del
 | Probabilidad de que un viaje no quepa | 1,2 % como mucho | 0 % |
 | Coste de la ruta | 81,29 € | 34,30 € |
 | Desbordes ya ocurridos a las 06:00 | 4,77 | 1,00 |
-| Desbordes nuevos esperados | 0,19 | 0,04 |
-| Óptimo demostrado | sí | sí |
+| Desbordes nuevos esperados, a la hora real de llegada | 0,19 | 0,04 |
+| Óptimo del modelo linealizado (pesos equivalentes) | sí | sí |
+| Riesgo de carga verificado con la convolución | sí | sí |
+| Plan de carga | probabilístico | probabilístico |
+
+Los contenedores se eligen con la hora nominal de llegada (antes de tener la ruta no hay otra) y los
+desbordes se evalúan después a la hora real de cada parada: 0,19 frente a 0,19 con la nominal en
+textil. El riesgo de los recogidos se separa en desbordarse antes de que llegue el camión (0,08) y
+volver a llenarse antes de la siguiente ruta (casi 0); el resto, 0,11, es de los que no se recogen.
+El solver demuestra el óptimo del problema con los pesos equivalentes, no del problema con la
+restricción probabilística original (ver [modelo_rutas.md](modelo_rutas.md)).
 
 La hoja de ruta de cada vehículo está en `results/escenario1/hoja_de_ruta_TEX.csv` y `..._ACE.csv`.
 

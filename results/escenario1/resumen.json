@@ -19,12 +19,15 @@
       "km": 33.408,
       "hora_fin": "11:12",
       "horas": 3.2029866666666655,
-      "kg_esperados": 2308.5276619191977,
+      "kg_esperados": 2308.574914144004,
+      "metodo_carga": "probabilístico",
+      "riesgo_carga_verificado": true,
+      "avisos_carga": [],
       "carga_util_equivalente": 1390.1878505216703,
       "iteraciones": 1,
       "kg_esperados_por_viaje": [
-        946.7064183366209,
-        1361.821243582577
+        946.7265782994549,
+        1361.8483358445494
       ],
       "kg_p95_por_viaje": [
         972.4,
@@ -32,16 +35,21 @@
       ],
       "prob_exceso_por_viaje": [
         0.0,
-        0.011910092533394099
+        0.011972356310586053
       ],
-      "prob_exceso_max": 0.011910092533394099,
+      "prob_exceso_max": 0.011972356310586053,
       "coste_km": 14.03136,
       "coste_conductor": 67.26271999999997,
       "coste_ruta": 81.29407999999998,
       "desbordes_ya_ocurridos": 4.768746782094327,
-      "desbordes_nuevos_esperados": 0.1937092739247322,
-      "coste_desbordes_esperado": 5.8112782177419655,
-      "coste_total_esperado": 87.10535821774195,
+      "desbordes_nuevos_esperados": 0.18921695131842298,
+      "desbordes_no_recogidos": 0.10690686932152124,
+      "desbordes_antes_de_llegar": 0.08213308558994703,
+      "desbordes_tras_vaciar": 0.00017699640695469576,
+      "desbordes_nuevos_hora_nominal": 0.19361581158859087,
+      "criterio_temporal": "hora real de llegada",
+      "coste_desbordes_esperado": 5.676508539552689,
+      "coste_total_esperado": 86.97058853955266,
       "obligatorios": [
         "TEX-044",
         "TEX-028",
@@ -59,7 +67,9 @@
       "opcionales": [],
       "aplazados": [],
       "estado": "óptimo",
-      "optimo_demostrado": true,
+      "optimo_modelo_linealizado": true,
+      "gap_modelo_linealizado_eur": 0.0,
+      "horarios_validos": true,
       "avisos": []
     },
     "ACE": {
@@ -68,11 +78,14 @@
       "km": 21.314,
       "hora_fin": "09:22",
       "horas": 1.3692266666666664,
-      "kg_esperados": 389.50708223208755,
+      "kg_esperados": 389.5127995807038,
+      "metodo_carga": "probabilístico",
+      "riesgo_carga_verificado": true,
+      "avisos_carga": [],
       "carga_util_equivalente": 593.0216518952175,
       "iteraciones": 1,
       "kg_esperados_por_viaje": [
-        389.50708223208755
+        389.5127995807038
       ],
       "kg_p95_por_viaje": [
         401.7
@@ -85,9 +98,14 @@
       "coste_conductor": 28.753759999999993,
       "coste_ruta": 34.295399999999994,
       "desbordes_ya_ocurridos": 1.0000114260631918,
-      "desbordes_nuevos_esperados": 0.04205910963926588,
-      "coste_desbordes_esperado": 0.8411821927853176,
-      "coste_total_esperado": 35.13658219278531,
+      "desbordes_nuevos_esperados": 0.041787555602757875,
+      "desbordes_no_recogidos": 0.040372235819479185,
+      "desbordes_antes_de_llegar": 8.440636997502764e-06,
+      "desbordes_tras_vaciar": 0.0014068791462811879,
+      "desbordes_nuevos_hora_nominal": 0.04172758602511374,
+      "criterio_temporal": "hora real de llegada",
+      "coste_desbordes_esperado": 0.8357511120551575,
+      "coste_total_esperado": 35.13115111205515,
       "obligatorios": [
         "ACE-016",
         "ACE-014",
@@ -97,7 +115,9 @@
       "opcionales": [],
       "aplazados": [],
       "estado": "óptimo",
-      "optimo_demostrado": true,
+      "optimo_modelo_linealizado": true,
+      "gap_modelo_linealizado_eur": 0.0,
+      "horarios_validos": true,
       "avisos": []
     }
   },
@@ -108,12 +128,15 @@
       "km": 20.973000000000003,
       "hora_fin": "10:18",
       "horas": 2.3055866666666662,
-      "kg_esperados": 1677.7753251742351,
+      "kg_esperados": 1677.7854836204435,
+      "metodo_carga": "probabilístico",
+      "riesgo_carga_verificado": true,
+      "avisos_carga": [],
       "carga_util_equivalente": 1390.1878505216703,
       "iteraciones": 1,
       "kg_esperados_por_viaje": [
-        1278.6793392122634,
-        399.09598596197173
+        1278.686789047022,
+        399.09869457342154
       ],
       "kg_p95_por_viaje": [
         1298.0,
@@ -128,9 +151,14 @@
       "coste_conductor": 48.41731999999999,
       "coste_ruta": 57.22597999999999,
       "desbordes_ya_ocurridos": 4.768746782094327,
-      "desbordes_nuevos_esperados": 0.7364935547695095,
-      "coste_desbordes_esperado": 22.094806643085285,
-      "coste_total_esperado": 79.32078664308528,
+      "desbordes_nuevos_esperados": 0.7397563893984201,
+      "desbordes_no_recogidos": 0.6498405172448157,
+      "desbordes_antes_de_llegar": 0.0897692004776178,
+      "desbordes_tras_vaciar": 0.00014667167598663743,
+      "desbordes_nuevos_hora_nominal": 0.7364262957663011,
+      "criterio_temporal": "hora real de llegada",
+      "coste_desbordes_esperado": 22.192691681952603,
+      "coste_total_esperado": 79.41867168195259,
       "obligatorios": [
         "TEX-044",
         "TEX-028",
@@ -145,7 +173,9 @@
       ],
       "aplazados": [],
       "estado": "óptimo",
-      "optimo_demostrado": true,
+      "optimo_modelo_linealizado": true,
+      "gap_modelo_linealizado_eur": 5.253313162256745e-07,
+      "horarios_validos": true,
       "avisos": []
     },
     "ACE": {
@@ -154,11 +184,14 @@
       "km": 21.314,
       "hora_fin": "09:22",
       "horas": 1.3692266666666664,
-      "kg_esperados": 389.50708223208755,
+      "kg_esperados": 389.5127995807038,
+      "metodo_carga": "probabilístico",
+      "riesgo_carga_verificado": true,
+      "avisos_carga": [],
       "carga_util_equivalente": 593.0216518952175,
       "iteraciones": 1,
       "kg_esperados_por_viaje": [
-        389.50708223208755
+        389.5127995807038
       ],
       "kg_p95_por_viaje": [
         401.7
@@ -171,9 +204,14 @@
       "coste_conductor": 28.753759999999993,
       "coste_ruta": 34.295399999999994,
       "desbordes_ya_ocurridos": 1.0000114260631918,
-      "desbordes_nuevos_esperados": 0.04205910963926588,
-      "coste_desbordes_esperado": 0.8411821927853176,
-      "coste_total_esperado": 35.13658219278531,
+      "desbordes_nuevos_esperados": 0.041787555602757875,
+      "desbordes_no_recogidos": 0.040372235819479185,
+      "desbordes_antes_de_llegar": 8.440636997502764e-06,
+      "desbordes_tras_vaciar": 0.0014068791462811879,
+      "desbordes_nuevos_hora_nominal": 0.04172758602511374,
+      "criterio_temporal": "hora real de llegada",
+      "coste_desbordes_esperado": 0.8357511120551575,
+      "coste_total_esperado": 35.13115111205515,
       "obligatorios": [
         "ACE-016"
       ],
@@ -184,7 +222,9 @@
       ],
       "aplazados": [],
       "estado": "óptimo",
-      "optimo_demostrado": true,
+      "optimo_modelo_linealizado": true,
+      "gap_modelo_linealizado_eur": 0.0,
+      "horarios_validos": true,
       "avisos": []
     }
   },

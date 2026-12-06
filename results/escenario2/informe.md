@@ -87,10 +87,12 @@ Análisis exploratorio: no se usa para ajustar el modelo. Un intervalo que cruza
 | Kg por viaje: esperados / percentil 95 | 1.181 / 1.316 · 1.158 / 1.302 | 469 / 506 |
 | Probabilidad de que un viaje no quepa (máx.) | 0,4 % | 0,0 % |
 | Coste de la ruta (€) | 92,97 | 35,76 |
-| Desbordes nuevos esperados (modelo) | 0,36 | 0,10 |
-| Coste total esperado (€) | 103,80 | 37,84 |
-| Óptimo demostrado | sí | sí |
-| Desbordes nuevos esperados según los sensores | 1,09 | 0,03 |
+| Desbordes nuevos esperados (modelo) | 0,38 | 0,10 |
+| Coste total esperado (€) | 104,50 | 37,81 |
+| Óptimo del modelo linealizado | sí | sí |
+| Riesgo de carga verificado (convolución) | sí | sí |
+| Plan de carga | probabilístico | probabilístico |
+| Desbordes nuevos esperados según los sensores | 1,10 | 0,03 |
 
 ### TEX: viajes
 
@@ -110,17 +112,17 @@ Análisis exploratorio: no se usa para ajustar el modelo. Un intervalo que cruza
 
 | Residuo | Riesgo máx. | Contenedores | Km | Ruta (€) | Desbordes (modelo) | Desbordes (sensores) | Total según sensores (€) |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| TEX | 3 % | 17 | 41,4 | 108,84 | 0,24 | 0,97 | 137,87 |
-| TEX | 5 % | 15 | 40,2 | 96,14 | 0,31 | 0,98 | 125,44 |
-| TEX | 7 % | 14 | 39,3 | 92,97 | 0,36 | 1,09 | 125,64 |
-| TEX | 10 % | 12 | 31,3 | 78,63 | 0,49 | 1,09 | 111,40 |
-| TEX | 15 % | 12 | 31,3 | 78,63 | 0,49 | 1,09 | 111,40 |
-| TEX | 20 % | 12 | 31,3 | 78,63 | 0,49 | 1,09 | 111,40 |
-| TEX | 30 % | 9 | 21,5 | 59,96 | 0,98 | 1,26 | 97,90 |
-| ACE | 3 % | 6 | 21,4 | 37,16 | 0,04 | 0,03 | 37,75 |
-| ACE | 5 % | 6 | 21,4 | 37,16 | 0,04 | 0,03 | 37,75 |
-| ACE | 7 % | 5 | 21,4 | 35,76 | 0,10 | 0,03 | 36,35 |
-| ACE | 10 % | 5 | 21,4 | 35,76 | 0,10 | 0,03 | 36,35 |
-| ACE | 15 % | 5 | 21,4 | 35,76 | 0,10 | 0,03 | 36,35 |
-| ACE | 20 % | 5 | 21,4 | 35,76 | 0,10 | 0,03 | 36,35 |
-| ACE | 30 % | 5 | 21,4 | 35,76 | 0,10 | 0,03 | 36,35 |
+| TEX | 3 % | 17 | 41,4 | 108,84 | 0,25 | 0,97 | 138,01 |
+| TEX | 5 % | 15 | 40,2 | 96,14 | 0,32 | 0,96 | 124,88 |
+| TEX | 7 % | 14 | 39,3 | 92,97 | 0,38 | 1,10 | 126,11 |
+| TEX | 10 % | 12 | 31,3 | 78,63 | 0,49 | 1,08 | 111,14 |
+| TEX | 15 % | 12 | 31,3 | 78,63 | 0,49 | 1,08 | 111,14 |
+| TEX | 20 % | 12 | 31,3 | 78,63 | 0,49 | 1,08 | 111,14 |
+| TEX | 30 % | 9 | 21,5 | 59,96 | 0,98 | 1,27 | 98,11 |
+| ACE | 3 % | 6 | 21,4 | 37,16 | 0,04 | 0,03 | 37,74 |
+| ACE | 5 % | 6 | 21,4 | 37,16 | 0,04 | 0,03 | 37,74 |
+| ACE | 7 % | 5 | 21,4 | 35,76 | 0,10 | 0,03 | 36,34 |
+| ACE | 10 % | 5 | 21,4 | 35,76 | 0,10 | 0,03 | 36,34 |
+| ACE | 15 % | 5 | 21,4 | 35,76 | 0,10 | 0,03 | 36,34 |
+| ACE | 20 % | 5 | 21,4 | 35,76 | 0,10 | 0,03 | 36,34 |
+| ACE | 30 % | 5 | 21,4 | 35,76 | 0,10 | 0,03 | 36,34 |

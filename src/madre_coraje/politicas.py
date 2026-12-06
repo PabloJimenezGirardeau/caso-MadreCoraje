@@ -230,7 +230,8 @@ class Cuenta:
     desbordes: int = 0
     descargas_extra: int = 0
     coste_descargas_extra: float = 0.0
-    aplazados: int = 0
+    aplazados: int = 0                 # obligatorios que el plan ya no metía en la jornada
+    perdidas_por_retraso: int = 0      # paradas que la descarga extra deja fuera de la jornada o del Centro
     visitas_por_contenedor: dict = field(default_factory=dict)
     desbordes_por_contenedor: dict = field(default_factory=dict)
 
@@ -249,6 +250,7 @@ def simular(politica, mundo: Mundo, nivel_inicial: np.ndarray, datos: Datos, cfg
     cuentas = {t: Cuenta() for t in cfg.residuos}
     hora_lectura = cfg.planificacion.hora_lectura / 1440
     j = cfg.jornada
+    restringidos = datos.restringidos
 
     for t in range(n_dias):
         fecha = mundo.fechas[t]
@@ -280,28 +282,46 @@ def simular(politica, mundo: Mundo, nivel_inicial: np.ndarray, datos: Datos, cfg
             c.coste_km += s.plan.coste_km
             c.coste_conductor += s.plan.coste_conductor
             c.aplazados += len(s.aplazados)
+            # Contingencia (el vehículo nunca va sobrecargado): al llegar, el conductor ve el nivel
+            # (en aceite, por la boca del contenedor) y, si no cabe en lo que le queda, va a la base a
+            # descargar y vuelve a por él. El desvío se cobra y retrasa el resto del día; una parada
+            # que ya no llega a tiempo (jornada o ventana del Centro) se pierde y el contenedor sigue
+            # llenándose. Los km planificados se cobran igual (lado prudente).
             carga_viaje: dict[int, float] = {}
+            retraso = 0.0
             for x in s.plan.paradas:
-                k, tau = idx[x.id], x.llegada / 1440
+                k = idx[x.id]
+                llegada = x.llegada + retraso
+                vuelta = j.minutos(float(datos.distancias.at[x.id, BASE]))
+                limite = (j.centro_fin if x.id in restringidos
+                          else j.fin - residuo.min_vaciado - vuelta - residuo.min_descarga)
+                if retraso > 0 and llegada > limite:
+                    c.perdidas_por_retraso += 1
+                    continue
+                kg = min(nivel[k] + llegada / 1440 * dep[k], LLENO) / 100 * capacidad[x.id]
+                antes = carga_viaje.get(x.viaje, 0.0)
+                if antes + kg > residuo.carga_util_kg + 1e-9:
+                    km = float(datos.distancias.at[x.id, BASE] + datos.distancias.at[BASE, x.id])
+                    desvio = j.minutos(km) + residuo.min_descarga
+                    c.descargas_extra += 1
+                    c.coste_descargas_extra += (km * (residuo.coste_eur_km + j.conductor_eur_h / j.velocidad_kmh)
+                                                + residuo.min_descarga / 60 * j.conductor_eur_h)
+                    retraso += desvio
+                    llegada += desvio
+                    antes = 0.0
+                tau = llegada / 1440
                 ahora = nivel[k] + tau * dep[k]
                 if ahora >= LLENO and not en_desborde[k]:
                     c.desbordes += 1
                     c.desbordes_por_contenedor[x.id] = c.desbordes_por_contenedor.get(x.id, 0) + 1
                 kg = min(ahora, LLENO) / 100 * capacidad[x.id]
-                antes = carga_viaje.get(x.viaje, 0.0)
-                if antes + kg > residuo.carga_util_kg + 1e-9 and antes <= residuo.carga_util_kg + 1e-9:
-                    # No cabe: vuelve a la base a descargar y regresa.
-                    km = float(datos.distancias.at[x.id, BASE] + datos.distancias.at[BASE, x.id])
-                    c.descargas_extra += 1
-                    c.coste_descargas_extra += (km * (residuo.coste_eur_km + j.conductor_eur_h / j.velocidad_kmh)
-                                                + residuo.min_descarga / 60 * j.conductor_eur_h)
                 carga_viaje[x.viaje] = antes + kg
                 c.visitas += 1
                 c.visitas_por_contenedor[x.id] = c.visitas_por_contenedor.get(x.id, 0) + 1
                 c.kg += kg
                 estado = estado_observado(ahora, *bandas[tipo])
                 c.casi_vacios += estado == "casi vacío"
-                politica.vaciado(tipo, x.id, fecha + pd.Timedelta(minutes=x.llegada), ahora, estado)
+                politica.vaciado(tipo, x.id, fecha + pd.Timedelta(minutes=llegada), ahora, estado)
                 vaciado_a[k] = tau
 
         # Final del día: lo que queda depositado y los desbordes nuevos.

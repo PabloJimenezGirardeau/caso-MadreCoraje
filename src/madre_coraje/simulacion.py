@@ -133,7 +133,7 @@ def costes(anual: pd.DataFrame, cfg: Config) -> pd.DataFrame:
 
 
 COLUMNAS = ["sensores", "dias_de_ruta", "viajes", "visitas", "km", "kg", "pct_casi_vacios", "desbordes",
-            "descargas_extra", "coste_km", "coste_conductor", "coste_descargas_extra", "coste_ruta",
+            "descargas_extra", "perdidas_por_retraso", "coste_km", "coste_conductor", "coste_descargas_extra", "coste_ruta",
             "coste_desbordes", "coste_sensores", "coste_total"]
 
 

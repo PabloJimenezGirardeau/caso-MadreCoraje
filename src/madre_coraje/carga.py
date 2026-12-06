@@ -13,9 +13,17 @@ raíz en S = c²), basta con
 Es una condición suficiente y casi exacta si c es la desviación típica de un viaje lleno. El
 motor de rutas no cambia: recibe w_i como kg y Q − z·c/2 como carga útil.
 
-Después se comprueba cada viaje con la distribución exacta de la suma (convolución) a la hora
-real de llegada a cada contenedor. Si algún viaje pasa de α, se reduce la carga útil equivalente
-y se vuelve a resolver.
+Después se comprueba cada viaje con la distribución de la suma (convolución) a la hora real de
+llegada a cada contenedor. La convolución es exacta para las distribuciones discretizadas (niveles
+de 1 punto) y bajo independencia; no es «la distribución real». Si algún viaje pasa de α, se
+reduce la carga útil equivalente y se vuelve a resolver; si no se consigue, se usa el respaldo
+físico (cada contenedor lleno, carga útil real).
+
+Qué garantiza cada cosa: el solver certifica el óptimo del problema linealizado que recibe, no del
+problema original con restricciones probabilísticas (que dependen del orden de las visitas, y la
+linealización puede descartar rutas que sí cumplirían). Lo que se verifica después es el riesgo de
+carga de la ruta elegida. α es por viaje: con dos viajes, el riesgo de que alguno no quepa es como
+mucho 2α (1 − (1 − α)² si son independientes).
 """
 
 from __future__ import annotations
@@ -43,6 +51,14 @@ def pmf_desde_cdf(rejilla: np.ndarray, cdf: np.ndarray) -> np.ndarray:
     c = np.interp(NIVELES, rejilla, cdf)
     c[-1] = 1.0
     return np.diff(c, prepend=0.0).clip(min=0.0)
+
+
+def validar_pmf(pmf: np.ndarray, nombre: str = "") -> np.ndarray:
+    """Una distribución de nivel: finita, no negativa, en los niveles 0..100 y que suma 1."""
+    pmf = np.asarray(pmf, float)
+    if pmf.shape != NIVELES.shape or not np.isfinite(pmf).all() or (pmf < -1e-12).any()             or abs(pmf.sum() - 1.0) > 1e-6:
+        raise ValueError(f"distribución de nivel no válida {nombre}: forma {pmf.shape}, suma {pmf.sum():.6f}")
+    return pmf
 
 
 def momentos(pmf: np.ndarray, capacidad: float) -> tuple[float, float]:
@@ -86,12 +102,18 @@ class Equivalencia:
 
 def equivalencia(medias: np.ndarray, desvs: np.ndarray, carga_util: float, alfa: float) -> Equivalencia:
     """c: desviación típica de un viaje lleno con los contenedores más cargados (los que se recogen)."""
+    if not 0.0 < alfa < 0.5:
+        raise ValueError(f"el riesgo de carga por viaje debe estar entre 0 y 0,5 (es {alfa})")
     z = NormalDist().inv_cdf(1.0 - alfa)
     orden = np.argsort(-np.asarray(medias, float))
     m, d = np.asarray(medias, float)[orden], np.asarray(desvs, float)[orden]
     n = min(len(m), int(np.searchsorted(np.cumsum(m), carga_util)) + 1)
     c = max(math.sqrt(float((d[:n] ** 2).sum())), 1e-6)
-    return Equivalencia(alfa, z, c, carga_util, carga_util - z * c / 2.0)
+    eq = carga_util - z * c / 2.0
+    if eq <= 0:
+        raise ValueError(f"carga útil equivalente no positiva ({eq:.1f} kg): la incertidumbre de un viaje "
+                         f"lleno (c = {c:.1f} kg) es demasiado grande para la carga útil")
+    return Equivalencia(alfa, z, c, carga_util, eq)
 
 
 @dataclass
@@ -112,9 +134,14 @@ class ResultadoCarga:
     iteraciones: int
     carga_util: float                       # la real del vehículo
     avisos: list[str] = field(default_factory=list)
+    metodo: str = "probabilístico"          # o «respaldo físico»
+    alfa: float = 0.05                      # riesgo máximo por viaje con el que se comprobó
 
     def resumen(self) -> dict:
         return {
+            "metodo_carga": self.metodo,
+            "riesgo_carga_verificado": all(v.prob_exceso <= self.alfa + 1e-9 for v in self.viajes),
+            "avisos_carga": list(self.avisos),
             "carga_util_equivalente": self.problema.residuo.carga_util_kg,
             "iteraciones": self.iteraciones,
             "kg_esperados_por_viaje": [v.kg_esperados for v in self.viajes],
@@ -129,7 +156,7 @@ def comprobar(s: Solucion, distribucion: Distribucion, capacidad: float, carga_u
     viajes, kg_llegada = [], {}
     for k in range(1, len(s.viajes) + 1):
         paradas = [x for x in s.plan.paradas if x.viaje == k]
-        pmfs = [distribucion(x.id, x.llegada) for x in paradas]
+        pmfs = [validar_pmf(distribucion(x.id, x.llegada), x.id) for x in paradas]
         for x, p in zip(paradas, pmfs):
             kg_llegada[x.id] = momentos(p, capacidad)[0]
         viajes.append(CargaViaje(
@@ -141,22 +168,61 @@ def comprobar(s: Solucion, distribucion: Distribucion, capacidad: float, carga_u
     return viajes, kg_llegada
 
 
+class SinRutaAdmisible(RuntimeError):
+    """Ni la ruta probabilística ni el respaldo físico cumplen horarios y carga."""
+
+
+def respaldo_fisico(p: Problema, capacidad: float, carga_util: float) -> Problema:
+    """Cada contenedor pesa lo que cabe en él (lleno) y el vehículo lleva su carga útil real:
+    ningún viaje puede pasarse, pase lo que pase. Es el plan robusto (6 contenedores de textil o 4
+    de aceite por viaje). Si los obligatorios no caben, el motor aplaza los menos urgentes."""
+    return replace(p, residuo=replace(p.residuo, carga_util_kg=carga_util),
+                   contenedores=tuple(replace(c, kg=capacidad) for c in p.contenedores))
+
+
+def _admisible(s: Solucion, viajes: list[CargaViaje], alfa: float) -> bool:
+    return not s.fallos and all(v.prob_exceso <= alfa + 1e-9 for v in viajes)
+
+
 def resolver(p: Problema, resolutor: Callable[[Problema], Solucion], distribucion: Distribucion,
-             capacidad: float, carga_util: float, alfa: float) -> ResultadoCarga:
-    """Resuelve con la carga equivalente y comprueba cada viaje con la distribución exacta a la
-    hora real de llegada. Si algún viaje pasa de α, baja la carga útil equivalente lo que le
-    sobra al peor viaje (en su percentil 1 − α) y vuelve a resolver."""
-    avisos: list[str] = []
-    for it in range(1, MAX_ITERACIONES + 1):
+             capacidad: float, carga_util: float, alfa: float,
+             max_iteraciones: int = MAX_ITERACIONES) -> ResultadoCarga:
+    """Resuelve con la carga equivalente y comprueba cada viaje con la convolución a la hora real
+    de llegada. Si algún viaje pasa de α, baja la carga útil equivalente lo que le sobra al peor
+    viaje (en su percentil 1 − α) y vuelve a resolver.
+
+    Solo se devuelve una ruta que cumple horarios y P(no cabe) ≤ α en cada viaje, junto con el
+    problema con el que se obtuvo. Si se agotan los intentos (o la carga equivalente llegaría a
+    cero), se usa el respaldo físico. Si tampoco es admisible, se lanza SinRutaAdmisible."""
+    if not 0.0 < alfa < 0.5:
+        raise ValueError(f"el riesgo de carga por viaje debe estar entre 0 y 0,5 (es {alfa})")
+    peor = None
+    for it in range(1, max_iteraciones + 1):
         s = resolutor(p)
         viajes, kg_llegada = comprobar(s, distribucion, capacidad, carga_util, alfa)
-        peor = max(viajes, key=lambda v: v.prob_exceso, default=None)
-        if peor is None or peor.prob_exceso <= alfa + 1e-9:
-            return ResultadoCarga(s, p, viajes, kg_llegada, it, carga_util, avisos)
-        exceso = max(peor.kg_p95 - carga_util, 1.0)
-        p = replace(p, residuo=replace(p.residuo, carga_util_kg=p.residuo.carga_util_kg - exceso))
-    avisos.append(f"el viaje {peor.viaje} supera la carga útil con probabilidad {peor.prob_exceso:.3f}")
-    return ResultadoCarga(s, p, viajes, kg_llegada, MAX_ITERACIONES, carga_util, avisos)
+        if _admisible(s, viajes, alfa):
+            return ResultadoCarga(s, p, viajes, kg_llegada, it, carga_util, alfa=alfa)
+        if s.fallos:
+            break
+        peor = max(viajes, key=lambda v: v.prob_exceso)
+        nueva = p.residuo.carga_util_kg - max(peor.kg_p95 - carga_util, 1.0)
+        if nueva <= 0:
+            break
+        p = replace(p, residuo=replace(p.residuo, carga_util_kg=nueva))
+
+    motivo = (f"la ruta incumple horarios ({'; '.join(s.fallos)})" if s.fallos else
+              f"tras {it} intentos el viaje {peor.viaje} seguía sin caber con probabilidad "
+              f"{peor.prob_exceso:.3f} > {alfa}")
+    pr = respaldo_fisico(p, capacidad, carga_util)
+    s = resolutor(pr)
+    viajes, kg_llegada = comprobar(s, distribucion, capacidad, carga_util, alfa)
+    if not _admisible(s, viajes, alfa):
+        raise SinRutaAdmisible(f"{motivo}; el respaldo físico tampoco es admisible: {s.fallos}")
+    avisos = [f"Respaldo físico (cada contenedor lleno y la carga útil real): {motivo}."]
+    if s.aplazados:
+        avisos.append("Aplazados por capacidad en el respaldo: " + ", ".join(s.aplazados) + ".")
+    return ResultadoCarga(s, pr, viajes, kg_llegada, it + 1, carga_util, avisos, metodo="respaldo físico",
+                          alfa=alfa)
 
 
 # --- ¿son independientes los contenedores? ------------------------------------------------------

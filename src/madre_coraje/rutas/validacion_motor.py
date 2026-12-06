@@ -65,11 +65,20 @@ def ejecutar(datos: Datos, cfg: Config) -> pd.DataFrame:
                     fila[f"heuristica_{it}"] = h.objetivo
                     fila[f"s_heuristica_{it}"] = time.perf_counter() - inicio
                     fila["valida"] &= not h.fallos
-                    fila["valida"] &= set(h.aplazados) == set(exacta.aplazados)
+                    fila[f"misma_prioridad_{it}"] = set(h.aplazados) == set(exacta.aplazados)
                 filas.append(fila)
-    tabla = pd.DataFrame(filas)
-    for it in ITERACIONES:
-        tabla[f"exceso_pct_{it}"] = 100.0 * (tabla[f"heuristica_{it}"] / tabla["exacto"] - 1.0)
+    return marcar_comparables(pd.DataFrame(filas))
+
+
+def marcar_comparables(tabla: pd.DataFrame, iteraciones=ITERACIONES) -> pd.DataFrame:
+    """Solo se comparan objetivos si el óptimo está demostrado, las dos aplazan lo mismo (si no,
+    resuelven prioridades distintas) y la referencia no es cero. Si no, el exceso queda vacío."""
+    tabla = tabla.copy()
+    for it in iteraciones:
+        comparable = (tabla["optimo_demostrado"] & tabla[f"misma_prioridad_{it}"]
+                      & (tabla["exacto"].abs() > 1e-6))
+        tabla[f"comparable_{it}"] = comparable
+        tabla[f"exceso_pct_{it}"] = (100.0 * (tabla[f"heuristica_{it}"] / tabla["exacto"] - 1.0)).where(comparable)
     return tabla
 
 
@@ -80,11 +89,13 @@ def resumen_texto(t: pd.DataFrame) -> str:
         f"Exacto: {t['s_exacto'].median():.2f} s de mediana, {t['s_exacto'].max():.1f} s como mucho.",
     ]
     for it in ITERACIONES:
-        e, s = t[f"exceso_pct_{it}"], t[f"s_heuristica_{it}"]
+        e, s = t[f"exceso_pct_{it}"].dropna(), t[f"s_heuristica_{it}"]
+        mejor = int((e < -0.001).sum())          # mejor que un óptimo demostrado: sería un error
         lineas.append(
-            f"Heurística con {it} iteraciones: coincide con el óptimo en {int((e < 0.001).sum())} de "
-            f"{len(t)}; exceso medio {e.mean():.2f} %, máximo {e.max():.2f} %; "
-            f"{1000 * s.median():.0f} ms de mediana."
+            f"Heurística con {it} iteraciones: {len(e)} de {len(t)} comparables con el óptimo; coincide "
+            f"en {int((e.abs() < 0.001).sum())}; exceso medio {e.mean():.2f} %, máximo {e.max():.2f} %"
+            + (f"; ¡{mejor} por debajo del óptimo!" if mejor else "")
+            + f"; {1000 * s.median():.0f} ms de mediana."
         )
     return "\n".join(lineas)
 

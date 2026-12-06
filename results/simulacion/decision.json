@@ -12,11 +12,11 @@
   "TEX": {
     "politica": "sensores en el 10 %",
     "sensores": 6,
-    "coste_total": 14291.105232000002,
-    "ahorro_frente_a_sin_sensores": 109.6268859999982,
+    "coste_total": 14289.863862000004,
+    "ahorro_frente_a_sin_sensores": 92.68706799999927,
     "inversion": 990.0,
-    "ahorro_operativo": 437.22688599999856,
+    "ahorro_operativo": 420.28706799999964,
     "cuotas": 129.6,
-    "anios_para_recuperar": 3.218184251944756
+    "anios_para_recuperar": 3.4057242615278684
   }
 }

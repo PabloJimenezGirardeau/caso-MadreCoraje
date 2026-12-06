@@ -101,10 +101,38 @@ Es una condición suficiente, y casi exacta si $c$ es la desviación típica de 
 de los contenedores más cargados hasta llenar uno). El motor recibe $w_i$ como kg y
 $Q - z_\alpha c/2$ como carga útil, sin más cambios.
 
-**Comprobación exacta.** Con la ruta hecha, se calcula la distribución de la carga de cada viaje
-(convolución de las de cada contenedor) **a la hora real a la que llega el camión** a cada uno. Si algún
-viaje pasa de $\alpha$, se reduce la carga útil equivalente y se resuelve otra vez. La hoja de ruta da
-al conductor la carga acumulada, el percentil 95 de cada viaje y el margen que queda.
+**Comprobación.** Con la ruta hecha, se calcula la distribución de la carga de cada viaje
+(convolución de las de cada contenedor) **a la hora real a la que llega el camión** a cada uno. La
+convolución es exacta para las distribuciones discretizadas (niveles de 1 punto) y suponiendo
+independencia; no es la distribución real. Si algún viaje pasa de $\alpha$, se reduce la carga útil
+equivalente y se resuelve otra vez. La hoja de ruta da al conductor la carga acumulada, el percentil 95
+de cada viaje y el margen que queda.
+
+**Si no se consigue: respaldo físico.** Tras 6 intentos (o si la carga útil equivalente llegara a
+cero) se planifica con cada contenedor lleno y la carga útil real: 6 contenedores de textil
+(6 × 220 = 1.320 kg) o 4 de aceite (4 × 130 = 520 kg) por viaje como mucho. Así ningún viaje puede
+pasarse. Si los obligatorios no caben en la jornada, se aplazan los menos urgentes y se avisa. Si ni
+eso cumple los horarios, el programa se para con un error explícito. Nunca se publica una ruta que
+incumpla el riesgo de carga. Los avisos salen en los indicadores, el JSON y el informe. El 23/11 no
+hace falta: los dos escenarios cumplen el 5 % al primer intento.
+
+**Qué garantiza cada cosa.** El solver demuestra el óptimo **del problema linealizado** (con los
+pesos $w_i$), no del problema original con restricciones probabilísticas. En el original, la carga
+depende del orden de las visitas, y la linealización puede descartar rutas que sí cumplirían. Por
+eso los informes separan cuatro cosas: el estado del solver («óptimo del modelo linealizado»), el gap
+de esa formulación, si los horarios son válidos y si el riesgo de carga se ha verificado con la
+convolución.
+
+**Riesgo por viaje y riesgo del día.** $\alpha$ es por viaje. Con dos viajes, la probabilidad de que
+alguno no quepa es como mucho $2\alpha$ = 10 %, o $1-(1-\alpha)^2$ = 9,75 % si son independientes y
+los dos están justo en el 5 %. El 23/11 los viajes quedan muy por debajo (1,2 % y 0,4 %).
+
+**Nunca se circula con sobrecarga.** El 5 % es el riesgo de tener que hacer una descarga más, no de
+ir sobrecargado. Si al llegar a un contenedor el conductor ve que no cabe en lo que le queda (el nivel
+se ve al abrirlo, también en aceite), va a la base, descarga y vuelve a por él. El desvío retrasa el
+resto del día; una parada que ya no llega a tiempo a la jornada o a la ventana del Centro se pierde,
+y el contenedor sigue llenándose. Así se simula en el paso 5, donde se cobran los km, el tiempo del
+conductor y la descarga, y cuentan los desbordes que causa el retraso.
 
 ### Por qué un 5 %
 
@@ -138,7 +166,7 @@ En aceite, contar los contenedores llenos obligaría a dos viajes sin sensores: 
 | Código | [cpsat.py](../src/madre_coraje/rutas/cpsat.py) | [heuristica.py](../src/madre_coraje/rutas/heuristica.py) |
 | Técnica | OR-Tools CP-SAT con restricción de circuito | Inserción más barata, búsqueda local (2-opt, mover, intercambiar, quitar, añadir) y destrucción-reparación |
 | Uso | Ruta del 23 de noviembre | Simulación de un año |
-| Garantía | Óptimo demostrado, o cota de lo que falta | Solución válida, sin garantía de óptimo |
+| Garantía | Óptimo demostrado del problema que recibe (en los escenarios, el linealizado), o cota de lo que falta | Solución válida, sin garantía de óptimo |
 
 Hay óptimo demostrado en todas las instancias evaluadas (hasta 15 candidatos, en segundos). Con
 más de 20 candidatos puede no demostrarse en un tiempo razonable; entonces se da la mejor solución

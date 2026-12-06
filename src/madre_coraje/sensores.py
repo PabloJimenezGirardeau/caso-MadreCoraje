@@ -293,6 +293,8 @@ class Estimacion:
     kg_esperado: float       # a la hora prevista de llegada del camión
     kg_desv: float           # su desviación típica (para la carga de cada viaje)
     dias_hasta_lleno: float
+    p_antes: float = 0.0     # parte de p_si: se desborda antes de que llegue el camión
+    p_relleno: float = 0.0   # parte de p_si: se vuelve a llenar entre la recogida y la siguiente ruta
 
     @property
     def p_evitable(self) -> float:
@@ -321,8 +323,10 @@ def estimar_contenedor(aj: Ajuste, i: str, lectura: float, origen: pd.Timestamp,
     final = sum(w * proyectar(b, r, aj.cv, aj.dias, origen, horas_horizonte) for w, r, b in activos) / total
     vacio = np.zeros(TOPE + 1)
     vacio[0] = 1.0
-    # Tras vaciarlo, puede volver a llenarse antes de la siguiente ruta (cota: desde la lectura).
-    relleno = sum(w * proyectar(vacio, r, aj.cv, aj.dias, origen, horas_horizonte)[LLENO:].sum()
+    # Tras vaciarlo, puede volver a llenarse antes de la siguiente ruta: desde la llegada del
+    # camión (el mismo criterio que el escenario 2).
+    desde = origen + pd.Timedelta(hours=horas_recogida)
+    relleno = sum(w * proyectar(vacio, r, aj.cv, aj.dias, desde, max(0.0, horas_horizonte - horas_recogida))[LLENO:].sum()
                   for w, r, _ in activos) / total
     p_ya = float(ahora[LLENO:].sum())
     p_antes = max(0.0, float(llegada[LLENO:].sum()) - p_ya)
@@ -336,6 +340,7 @@ def estimar_contenedor(aj: Ajuste, i: str, lectura: float, origen: pd.Timestamp,
         kg_esperado=kg_medio,
         kg_desv=math.sqrt(max(0.0, float(llegada @ kg**2) - kg_medio**2)),
         dias_hasta_lleno=max(0.0, (LLENO - nivel) / ritmo) if ritmo > 0 else float("inf"),
+        p_antes=p_antes, p_relleno=float(relleno),
     )
 
 

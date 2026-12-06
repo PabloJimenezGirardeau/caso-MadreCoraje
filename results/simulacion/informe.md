@@ -49,16 +49,16 @@ Subidas diarias de las lecturas (28/09–23/11/2026) frente a las del mundo simu
 
 | Política | Sensores | Visitas | Km | % casi vacíos | Desbordes | Ruta | Desbordes € | Sensores € | Total | Frente a sin sensores |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| rutas fijas | 0 | 1.570 | 4.129 | 4,6 | 342,4 | 10.853 | 10.272 | 0 | 21.125 | +6.724 (+6.157 a +7.428) |
-| sin sensores | 0 | 1.907 | 5.168 | 2,8 | 58,9 | 12.634 | 1.767 | 0 | 14.401 | — |
-| con sensores | 60 | 1.554 | 4.720 | 0,6 | 45,2 | 11.142 | 1.356 | 3.276 | 15.774 | +1.373 (+1.045 a +1.673) |
-| sensores en el 10 % | 6 | 1.797 | 5.035 | 1,2 | 59,9 | 12.167 | 1.797 | 328 | 14.291 | −110 (−362 a +81) |
-| sensores en el 25 % | 15 | 1.726 | 4.974 | 0,6 | 58,4 | 11.910 | 1.752 | 819 | 14.481 | +81 (−113 a +297) |
-| sensores en el 50 % | 30 | 1.654 | 4.904 | 0,6 | 52,5 | 11.631 | 1.575 | 1.638 | 14.844 | +444 (+42 a +749) |
-| sensores en el 75 % | 45 | 1.598 | 4.818 | 0,6 | 46,6 | 11.378 | 1.398 | 2.457 | 15.233 | +833 (+482 a +1.144) |
+| rutas fijas | 0 | 1.570 | 4.129 | 4,6 | 342,4 | 10.853 | 10.272 | 0 | 21.125 | +6.742 (+6.200 a +7.428) |
+| sin sensores | 0 | 1.906 | 5.172 | 2,8 | 58,3 | 12.634 | 1.749 | 0 | 14.383 | — |
+| con sensores | 60 | 1.554 | 4.721 | 0,6 | 45,4 | 11.140 | 1.362 | 3.276 | 15.778 | +1.396 (+1.095 a +1.699) |
+| sensores en el 10 % | 6 | 1.796 | 5.035 | 1,2 | 60,0 | 12.162 | 1.800 | 328 | 14.290 | −93 (−323 a +87) |
+| sensores en el 25 % | 15 | 1.726 | 4.975 | 0,6 | 58,5 | 11.907 | 1.755 | 819 | 14.481 | +99 (−52 a +322) |
+| sensores en el 50 % | 30 | 1.654 | 4.906 | 0,6 | 52,7 | 11.630 | 1.581 | 1.638 | 14.849 | +467 (+97 a +766) |
+| sensores en el 75 % | 45 | 1.598 | 4.818 | 0,6 | 46,7 | 11.378 | 1.401 | 2.457 | 15.236 | +854 (+539 a +1.144) |
 
 Política más barata entre las dinámicas: **sensores en el 10 %** (6 sensores).
-Inversión 990 €; ahorro de ruta y desbordes 437 €/año menos 130 € de cuotas; se recupera en 3,2 años.
+Inversión 990 €; ahorro de ruta y desbordes 420 €/año menos 130 € de cuotas; se recupera en 3,4 años.
 Primeros contenedores a sensorizar (réplicas piloto): TEX-004, TEX-005, TEX-001, TEX-028, TEX-046, TEX-011.
 
 ### Aceite

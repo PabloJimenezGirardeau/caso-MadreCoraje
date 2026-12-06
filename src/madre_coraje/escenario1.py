@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import json
+import math
 from dataclasses import dataclass, replace
 from pathlib import Path
+from typing import Callable
 
 import numpy as np
 import pandas as pd
@@ -66,9 +68,9 @@ def distribucion_sensores(sens: sensores.ResultadoSensores, tipo: str, cfg: Conf
     memoria: dict = {}
 
     def f(i: str, minuto: float) -> np.ndarray:
-        clave = (i, round(minuto))
+        clave = (i, math.ceil(minuto - 1e-9))     # siempre el mismo instante: el minuto siguiente (más lleno)
         if clave not in memoria:
-            horas = (minuto - cfg.planificacion.hora_lectura) / 60.0
+            horas = (clave[1] - cfg.planificacion.hora_lectura) / 60.0
             memoria[clave] = sensores.distribucion_llegada(sens.ajustes[tipo], i, sens.fecha, horas)
         return memoria[clave]
     return f
@@ -81,12 +83,41 @@ def solo_coste(p: Problema, est: pd.DataFrame) -> Problema:
         replace(c, prob_servicio=float(est.at[c.id, "p_ya"])) for c in p.contenedores))
 
 
-def indicadores(s: Solucion, est: pd.DataFrame, residuo: Residuo,
-                rc: carga.ResultadoCarga | None = None) -> dict:
-    """Indicadores del día. Los desbordes ya ocurridos se cuentan aparte: no se pueden evitar."""
+RiesgoLlegada = Callable[[str, float], tuple[float, float]]
+# (contenedor, minuto de llegada) → (prob. de desbordarse antes de que llegue el camión,
+#                                     prob. de volver a llenarse antes de la siguiente ruta)
+
+
+def riesgo_sensores(sens: sensores.ResultadoSensores, tipo: str, cfg: Config) -> RiesgoLlegada:
+    """Riesgo de desborde de un contenedor recogido, a su hora real de llegada (modelo del escenario 1)."""
+    aj, est = sens.ajustes[tipo], sens.estimaciones
+    horizonte = float(est.loc[est["tipo"] == tipo, "horizonte_h"].iloc[0])
+
+    def f(i: str, minuto: float) -> tuple[float, float]:
+        e = sensores.estimar_contenedor(aj, i, np.nan, sens.fecha, horizonte,
+                                        (minuto - cfg.planificacion.hora_lectura) / 60.0, 1.0)
+        return e.p_antes, e.p_relleno
+    return f
+
+
+def indicadores(s: Solucion, est: pd.DataFrame, residuo: Residuo, rc: carga.ResultadoCarga | None = None,
+                riesgo: RiesgoLlegada | None = None) -> dict:
+    """Indicadores del día. Los desbordes ya ocurridos se cuentan aparte: no se pueden evitar.
+
+    La selección se hace con la hora nominal de llegada (antes de tener la ruta no hay otra); con
+    `riesgo`, los desbordes de los recogidos se evalúan después a la hora real de cada parada."""
     e = est[est["tipo"] == residuo.tipo]
     dentro = e.index.isin(s.visitados)
-    nuevos = float((e.loc[~dentro, "p_no"] - e.loc[~dentro, "p_ya"]).sum() + e.loc[dentro, "p_si"].sum())
+    no_recogidos = float((e.loc[~dentro, "p_no"] - e.loc[~dentro, "p_ya"]).sum())
+    nominal = no_recogidos + float(e.loc[dentro, "p_si"].sum())
+    if riesgo is not None:
+        partes = [riesgo(x.id, x.llegada) for x in s.plan.paradas]
+        antes, tras = sum(a for a, _ in partes), sum(b for _, b in partes)
+        nuevos = no_recogidos + sum(min(1.0, a + b) for a, b in partes)
+    else:
+        antes = float(e.loc[dentro, "p_antes"].sum()) if "p_antes" in e else float("nan")
+        tras = float(e.loc[dentro, "p_relleno"].sum()) if "p_relleno" in e else float("nan")
+        nuevos = nominal
     cargas = rc.resumen() if rc is not None else {}
     return {
         "contenedores": len(s.visitados),
@@ -102,14 +133,23 @@ def indicadores(s: Solucion, est: pd.DataFrame, residuo: Residuo,
         "coste_ruta": s.plan.coste,
         "desbordes_ya_ocurridos": float(e["p_ya"].sum()),
         "desbordes_nuevos_esperados": nuevos,
+        "desbordes_no_recogidos": no_recogidos,          # de los que hoy no se recogen
+        "desbordes_antes_de_llegar": antes,              # recogidos, pero llenos antes de llegar el camión
+        "desbordes_tras_vaciar": tras,                   # recogidos que vuelven a llenarse antes de la siguiente ruta
+        "desbordes_nuevos_hora_nominal": nominal,
+        "criterio_temporal": "hora real de llegada" if riesgo is not None else "hora nominal",
         "coste_desbordes_esperado": nuevos * residuo.coste_desborde_eur,
         "coste_total_esperado": s.plan.coste + nuevos * residuo.coste_desborde_eur,
         "obligatorios": s.obligatorios,
         "opcionales": s.opcionales,
         "aplazados": s.aplazados,
+        # Garantías, por separado: el solver certifica el óptimo del problema linealizado (pesos
+        # equivalentes); el riesgo de carga se verifica después con la convolución.
         "estado": s.estado,
-        "optimo_demostrado": s.optimo,
-        "avisos": s.avisos,
+        "optimo_modelo_linealizado": s.optimo,
+        "gap_modelo_linealizado_eur": max(0.0, s.objetivo - s.cota) if s.cota > float("-inf") else None,
+        "horarios_validos": not s.fallos,
+        "avisos": list(s.avisos) + (list(rc.avisos) if rc is not None else []),
     }
 
 
@@ -135,7 +175,7 @@ def hoja_de_ruta(s: Solucion, p: Problema, datos: Datos, est: pd.DataFrame,
                 "nivel_estimado_pct": round(float(e.nivel), 1),
                 "motivo": "obligatorio" if x.id in s.obligatorios else "opcional",
                 "zona_centro": "sí" if x.id in datos.restringidos else "",
-                "kg_p95_viaje": "", "margen_kg": "", "prob_no_cabe": "",
+                "plan_carga": "", "kg_p95_viaje": "", "margen_kg": "", "prob_no_cabe": "",
             })
             ultima = x
         llegada = ultima.salida + j.minutos(float(dist.at[ultima.id, BASE]))
@@ -145,6 +185,7 @@ def hoja_de_ruta(s: Solucion, p: Problema, datos: Datos, est: pd.DataFrame,
             "ubicacion": "descarga en la base", "hora_llegada": a_hora(llegada),
             "kg_esperados": round(acumulada, 1), "carga_acumulada_kg": round(acumulada, 1),
             "nivel_estimado_pct": "", "motivo": "", "zona_centro": "",
+            "plan_carga": rc.metodo if rc is not None else "",
             "kg_p95_viaje": round(v.kg_p95, 1) if v else "",
             "margen_kg": round(rc.carga_util - v.kg_p95, 1) if v else "",
             "prob_no_cabe": round(v.prob_exceso, 4) if v else "",
@@ -162,10 +203,11 @@ def ejecutar(datos: Datos, cfg: Config) -> Escenario1:
         p = crear_problema(est, datos, residuo, cfg, riesgo)
         rc = resolver(p, residuo, cfg, dist)
         alt = resolver(solo_coste(p, est), residuo, cfg, dist)
+        riesgo_lleg = riesgo_sensores(sens, tipo, cfg)
         soluciones[tipo], alternativas[tipo], problemas[tipo] = rc.solucion, alt.solucion, rc.problema
         cargas[tipo], cargas_alt[tipo] = rc, alt
-        kpis[tipo] = indicadores(rc.solucion, est, residuo, rc)
-        kpis_alt[tipo] = indicadores(alt.solucion, est, residuo, alt)
+        kpis[tipo] = indicadores(rc.solucion, est, residuo, rc, riesgo_lleg)
+        kpis_alt[tipo] = indicadores(alt.solucion, est, residuo, alt, riesgo_lleg)
         hojas[tipo] = hoja_de_ruta(rc.solucion, rc.problema, datos, est, rc)
 
     tabla = datos.contenedores[["tipo", "barrio", "ubicacion", "lat", "lon", "zona_restringida"]].join(
@@ -199,6 +241,12 @@ def ejecutar(datos: Datos, cfg: Config) -> Escenario1:
     )
 
 
+def texto_avisos(indicadores: dict[str, dict]) -> list[str]:
+    """Avisos del motor y del plan de carga (respaldo físico, aplazados): nunca se callan."""
+    avisos = [f"- **{t}**: {a}" for t, k in indicadores.items() for a in k.get("avisos", [])]
+    return ["", "**Avisos:**", ""] + avisos if avisos else []
+
+
 def _num(x: float, d: int = 0) -> str:
     return f"{x:,.{d}f}".replace(",", "_").replace(".", ",").replace("_", ".")
 
@@ -227,11 +275,14 @@ def informe(r: Escenario1) -> str:
         ("Desbordes ya ocurridos a las 06:00", lambda k: _num(k["desbordes_ya_ocurridos"], 2)),
         ("Desbordes nuevos esperados", lambda k: _num(k["desbordes_nuevos_esperados"], 2)),
         ("Coste total esperado (€)", lambda k: _num(k["coste_total_esperado"], 2)),
-        ("Óptimo demostrado", lambda k: "sí" if k["optimo_demostrado"] else "no"),
+        ("Óptimo del modelo linealizado", lambda k: "sí" if k["optimo_modelo_linealizado"] else "no"),
+        ("Riesgo de carga verificado (convolución)", lambda k: "sí" if k["riesgo_carga_verificado"] else "no"),
+        ("Plan de carga", lambda k: k["metodo_carga"]),
         ("Aplazados", lambda k: ", ".join(k["aplazados"]) or "ninguno"),
     ]
     for titulo, f in filas:
         lineas.append(f"| {titulo} | {f(r.indicadores['TEX'])} | {f(r.indicadores['ACE'])} |")
+    lineas += texto_avisos(r.indicadores)
     for tipo, s in r.soluciones.items():
         lineas += ["", f"## {nombres[tipo]}: viajes", ""]
         for k, v in enumerate(s.viajes, 1):

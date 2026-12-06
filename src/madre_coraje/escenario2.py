@@ -7,6 +7,7 @@ las decisiones con sensores y comparación con el escenario 1.
 from __future__ import annotations
 
 import json
+import math
 from dataclasses import dataclass, replace
 from pathlib import Path
 
@@ -144,17 +145,33 @@ def distribucion_historico(res: historico.ResultadoHistorico, tipo: str, cfg: Co
     memoria: dict = {}
 
     def f(i: str, minuto: float) -> np.ndarray:
-        clave = (i, round(minuto))
+        clave = (i, math.ceil(minuto - 1e-9))     # siempre el mismo instante: el minuto siguiente (más lleno)
         if clave not in memoria:
-            memoria[clave] = historico.distribucion_llegada(m, i, float(ultimo[i]), d0 + (minuto - nominal) / 1440,
+            memoria[clave] = historico.distribucion_llegada(m, i, float(ultimo[i]), d0 + (clave[1] - nominal) / 1440,
                                                             m.calendario)
         return memoria[clave]
     return f
 
 
+def riesgo_historico(res: historico.ResultadoHistorico, tipo: str, cfg: Config) -> escenario1.RiesgoLlegada:
+    """Riesgo de desborde de un contenedor recogido, a su hora real de llegada (modelo del histórico)."""
+    m = res.modelos[tipo]
+    ultimo = res.estimaciones["ultimo_dia"]
+    fecha = pd.Timestamp(cfg.fecha_plan)
+    pos0 = historico.posiciones(cfg, tipo, fecha, cfg.planificacion.siguiente_ruta(tipo, fecha))
+    nominal = cfg.planificacion.hora_lectura + 60 * cfg.planificacion.horas_hasta_recogida
+
+    def f(i: str, minuto: float) -> tuple[float, float]:
+        pos = {**pos0, "llegada": pos0["llegada"] + (minuto - nominal) / 1440}
+        e = historico.estimar_contenedor(m, i, int(ultimo[i]), pos, 1.0, m.calendario)
+        return e["p_antes"], e["p_relleno"]
+    return f
+
+
 def curva_riesgo(est: pd.DataFrame, datos: Datos, residuo: Residuo, cfg: Config,
                  est_sensores: pd.DataFrame | None, plan: carga.ResultadoCarga,
-                 dist: carga.Distribucion) -> list[dict]:
+                 dist: carga.Distribucion, riesgo_h: escenario1.RiesgoLlegada | None = None,
+                 riesgo_s: escenario1.RiesgoLlegada | None = None) -> list[dict]:
     """Coste y desbordes con distintos riesgos máximos (el enunciado permite aceptar riesgo).
 
     Con el riesgo del plan se reutiliza la solución exacta; con los demás, la heurística
@@ -168,14 +185,17 @@ def curva_riesgo(est: pd.DataFrame, datos: Datos, residuo: Residuo, cfg: Config,
             rc = escenario1.resolver(replace(base, riesgo_max=riesgo), residuo, cfg, dist,
                                      lambda p: resolver_heuristica(p, iteraciones=60))
         s = rc.solucion
-        k = escenario1.indicadores(s, est, residuo, rc)
+        k = escenario1.indicadores(s, est, residuo, rc, riesgo_h)
         fila = {"tipo": residuo.tipo, "riesgo_max": riesgo, "metodo": s.metodo, "contenedores": k["contenedores"],
                 "viajes": k["viajes"], "km": k["km"], "hora_fin": k["hora_fin"], "coste_ruta": k["coste_ruta"],
                 "desbordes_nuevos_esperados": k["desbordes_nuevos_esperados"],
                 "coste_total_esperado": k["coste_total_esperado"], "aplazados": len(k["aplazados"]),
-                "optimo": k["optimo_demostrado"]}
+                "optimo_modelo_linealizado": k["optimo_modelo_linealizado"],
+                "gap_modelo_linealizado_eur": k["gap_modelo_linealizado_eur"],
+                "prob_exceso_max": k["prob_exceso_max"], "metodo_carga": k["metodo_carga"],
+                "riesgo_carga_verificado": k["riesgo_carga_verificado"], "horarios_validos": k["horarios_validos"]}
         if est_sensores is not None:
-            ks = escenario1.indicadores(s, est_sensores, residuo)
+            ks = escenario1.indicadores(s, est_sensores, residuo, riesgo=riesgo_s)
             fila["desbordes_nuevos_segun_sensores"] = ks["desbordes_nuevos_esperados"]
             fila["coste_total_segun_sensores"] = ks["coste_total_esperado"]
         filas.append(fila)
@@ -225,11 +245,13 @@ def ejecutar(datos: Datos, cfg: Config, e1: escenario1.Escenario1 | None = None)
         p = escenario1.crear_problema(est, datos, residuo, cfg, riesgo)
         rc = escenario1.resolver(p, residuo, cfg, dist)
         soluciones[tipo], problemas[tipo], cargas[tipo] = rc.solucion, rc.problema, rc
-        kpis[tipo] = escenario1.indicadores(rc.solucion, est, residuo, rc)
+        r_h = riesgo_historico(res, tipo, cfg)
+        r_s = escenario1.riesgo_sensores(e1.estimacion, tipo, cfg) if e1 is not None and e1.estimacion else None
+        kpis[tipo] = escenario1.indicadores(rc.solucion, est, residuo, rc, r_h)
         if est_s is not None:
-            kpis_s[tipo] = escenario1.indicadores(rc.solucion, est_s, residuo)
+            kpis_s[tipo] = escenario1.indicadores(rc.solucion, est_s, residuo, riesgo=r_s)
         hojas[tipo] = escenario1.hoja_de_ruta(rc.solucion, rc.problema, datos, est, rc)
-        curva += curva_riesgo(est, datos, residuo, cfg, est_s, rc, dist)
+        curva += curva_riesgo(est, datos, residuo, cfg, est_s, rc, dist, r_h, r_s)
 
     sensores, por_contenedor = validar_con_sensores(res, datos, cfg)
     errores_kg = res.validacion_recogidas.assign(err=lambda d: (d["kg_previstos"] - d["kg"]).abs()).groupby("id").agg(
@@ -364,13 +386,16 @@ def informe(r: Escenario2) -> str:
         ("Coste de la ruta (€)", lambda x: _num(x["coste_ruta"], 2)),
         ("Desbordes nuevos esperados (modelo)", lambda x: _num(x["desbordes_nuevos_esperados"], 2)),
         ("Coste total esperado (€)", lambda x: _num(x["coste_total_esperado"], 2)),
-        ("Óptimo demostrado", lambda x: "sí" if x["optimo_demostrado"] else "no"),
+        ("Óptimo del modelo linealizado", lambda x: "sí" if x["optimo_modelo_linealizado"] else "no"),
+        ("Riesgo de carga verificado (convolución)", lambda x: "sí" if x["riesgo_carga_verificado"] else "no"),
+        ("Plan de carga", lambda x: x["metodo_carga"]),
     ]:
         L.append(f"| {nombre} | " + " | ".join(f(x) for x in k) + " |")
     if r.indicadores_sensores:
         ks = [r.indicadores_sensores[t] for t in tipos]
         L.append("| Desbordes nuevos esperados según los sensores | " + " | ".join(
             _num(x["desbordes_nuevos_esperados"], 2) for x in ks) + " |")
+    L += escenario1.texto_avisos(r.indicadores)
     for t in tipos:
         L += ["", f"### {t}: viajes", ""]
         L += [f"- Viaje {j}: " + " → ".join(v) for j, v in enumerate(r.soluciones[t].viajes, 1)]

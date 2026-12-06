@@ -32,11 +32,12 @@ def test_hoja_de_ruta(e2, tipo):
 @pytest.mark.parametrize("tipo", TIPOS)
 def test_curva_de_riesgo_en_estos_datos(e2, tipo):
     c = e2.curva[e2.curva["tipo"] == tipo].sort_values("riesgo_max")
-    # Comprobación de estos datos, no una propiedad general: al relajar el riesgo solo está
-    # garantizado que no empeora el coste total del mismo objetivo; la ruta podría cambiar a
-    # otra más cara que evite más desbordes. Además, fuera del 7 % se usa la heurística.
+    # Comprobación de estos datos, no una propiedad general: al relajar el riesgo no está
+    # garantizado que baje el coste de la ruta (el objetivo incluye los desbordes, y fuera del 7 %
+    # se usa la heurística). Lo que sí debe cumplir cada punto de la curva: carga y horarios.
     assert c["contenedores"].is_monotonic_decreasing
-    assert c["coste_ruta"].diff().dropna().le(1e-6).all()
+    assert c["riesgo_carga_verificado"].all() and c["horarios_validos"].all()
+    assert (c["prob_exceso_max"] <= 0.05 + 1e-9).all()
     plan = c[c["riesgo_max"] == e2.riesgo_max].iloc[0]
     assert plan["coste_ruta"] == pytest.approx(e2.indicadores[tipo]["coste_ruta"])
 

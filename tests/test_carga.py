@@ -58,3 +58,84 @@ def test_contenedores_independientes_en_los_datos(e1, e2):
     # Justifica sumar varianzas: lo que se deposita en distintos contenedores no se mueve a la vez.
     for r in (e1.correlacion_contenedores, e2.correlacion_contenedores):
         assert all(abs(v) < 0.1 for v in r.values())
+
+
+# --- garantías del plan de carga (revisión del 06/12) -------------------------------------------
+
+from types import SimpleNamespace
+
+from madre_coraje import escenario1
+from madre_coraje.rutas.heuristica import resolver_heuristica
+
+
+def _siempre_lleno(i, minuto):
+    p = np.zeros(101)
+    p[100] = 1.0
+    return p
+
+
+def test_agotar_los_intentos_da_el_respaldo_fisico(e1, cfg):
+    """Con todos los contenedores llenos, la ruta con pesos equivalentes no cabe y con un solo
+    intento se agotan: debe salir el plan robusto, nunca la ruta que incumple."""
+    r = cfg.residuos["TEX"]
+    p = e1.problemas["TEX"]
+    rc = carga.resolver(p, lambda q: resolver_heuristica(q, iteraciones=20, semilla=1), _siempre_lleno,
+                        r.capacidad_contenedor_kg, r.carga_util_kg, 0.05, max_iteraciones=1)
+    assert rc.metodo == "respaldo físico" and rc.avisos
+    assert all(v.prob_exceso == 0.0 for v in rc.viajes)
+    assert rc.resumen()["riesgo_carga_verificado"]
+    # Problema y solución corresponden: cada viaje cabe con los kg del problema devuelto.
+    assert rc.problema.residuo.carga_util_kg == r.carga_util_kg
+    for v in rc.solucion.viajes:
+        assert sum(rc.problema.por_id[i].kg for i in v) <= r.carga_util_kg + 1e-9
+        assert len(v) <= int(r.carga_util_kg // r.capacidad_contenedor_kg)      # 6 de textil
+    k = escenario1.indicadores(rc.solucion, e1.estimacion.estimaciones, r, rc)
+    assert k["metodo_carga"] == "respaldo físico" and any("Respaldo" in a for a in k["avisos"])
+
+
+def test_el_plan_del_dia_no_necesita_respaldo(e1):
+    for rc in e1.cargas.values():
+        assert rc.metodo == "probabilístico" and not rc.avisos and rc.resumen()["riesgo_carga_verificado"]
+
+
+def test_exceso_justo_en_alfa_se_admite():
+    p = np.zeros(101)
+    p[50], p[100] = 0.95, 0.05                   # 100 kg con prob. 0,05 en un contenedor de 100 kg
+    assert carga.prob_exceso([p], 100.0, 99.0) == pytest.approx(0.05)
+    v = carga.CargaViaje(1, ["x"], 52.5, 100.0, carga.prob_exceso([p], 100.0, 99.0))
+    assert carga._admisible(SimpleNamespace(fallos=[]), [v], 0.05)
+    assert not carga._admisible(SimpleNamespace(fallos=[]), [v], 0.04)
+    assert not carga._admisible(SimpleNamespace(fallos=["fuera de horario"]), [v], 0.05)
+
+
+def test_viaje_vacio():
+    assert carga.prob_exceso([], 220.0, 1400.0) == 0.0
+    assert carga.cuantil_carga([], 220.0, 0.95) == 0.0
+    s = SimpleNamespace(viajes=[], plan=SimpleNamespace(paradas=[]))
+    assert carga.comprobar(s, _siempre_lleno, 220.0, 1400.0, 0.05) == ([], {})
+
+
+def test_parametros_no_validos():
+    with pytest.raises(ValueError):
+        carga.equivalencia(np.array([100.0]), np.array([10.0]), 1400.0, 0.0)
+    with pytest.raises(ValueError):
+        carga.equivalencia(np.array([100.0]), np.array([10.0]), 1400.0, 0.5)
+    with pytest.raises(ValueError):                      # incertidumbre enorme: Q equivalente ≤ 0
+        carga.equivalencia(np.full(5, 100.0), np.full(5, 2000.0), 400.0, 0.05)
+    with pytest.raises(ValueError):
+        carga.validar_pmf(np.full(101, 0.02))           # no suma 1
+    with pytest.raises(ValueError):
+        carga.validar_pmf(np.r_[np.full(100, 0.0), np.nan])
+
+
+def test_distribuciones_validas_y_sin_depender_del_orden(e1, e2, cfg):
+    """El caché usa siempre el mismo instante (el minuto siguiente), pidan antes uno u otro."""
+    from madre_coraje import escenario2
+    for crear in (lambda: escenario1.distribucion_sensores(e1.estimacion, "TEX", cfg),
+                  lambda: escenario2.distribucion_historico(e2.estimacion, "TEX", cfg)):
+        a, b = crear(), crear()
+        x1, x2 = a("TEX-001", 600.2), a("TEX-001", 600.7)
+        y2, y1 = b("TEX-001", 600.7), b("TEX-001", 600.2)
+        assert np.array_equal(x1, y1) and np.array_equal(x2, y2) and np.array_equal(x1, x2)
+        for i in ("TEX-001", "TEX-023", "TEX-060"):
+            carga.validar_pmf(a(i, 700.0), i)

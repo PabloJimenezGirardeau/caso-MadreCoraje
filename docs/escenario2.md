@@ -173,9 +173,10 @@ justa entre los dos escenarios, con la misma demanda para ambos, es la del paso 
 | Kg por viaje: esperados / percentil 95 | 1.181 / 1.316 y 1.158 / 1.302 | 469 / 506 |
 | Probabilidad de que un viaje no quepa | 0,4 % como mucho | 0 % |
 | Coste de la ruta | 92,97 € | 35,76 € |
-| Desbordes nuevos esperados, según el modelo | 0,36 | 0,10 |
-| **Desbordes nuevos esperados, según los sensores** | **1,09** | 0,03 |
-| Óptimo demostrado | sí | sí |
+| Desbordes nuevos esperados, según el modelo | 0,38 | 0,10 |
+| **Desbordes nuevos esperados, según los sensores** | **1,10** | 0,03 |
+| Óptimo del modelo linealizado (pesos equivalentes) | sí | sí |
+| Riesgo de carga verificado con la convolución | sí | sí |
 
 **Frente a lo que marcaron los sensores ese día.** El nivel estimado sin sensores se desvía de la
 lectura real de las 06:00 **7,7 puntos** de media en textil (59 de 60 lecturas; tiende a quedarse 2,1
@@ -194,8 +195,9 @@ se satura en 100, y el filtro es una estimación.
   TEX-060. Con la carga de cada viaje calculada como una suma de kg inciertos, los dos viajes caben con
   más de un 99 % de probabilidad, y la ruta cuesta 7,96 € menos.
 
-Según los sensores, el plan sin sensores cuesta en textil **125,64 €** (ruta más desbordes), frente a
-87,11 € del escenario 1. En aceite, 36,35 € frente a 35,14 €.
+Según los sensores, el plan sin sensores cuesta en textil **126,11 €** (ruta más desbordes), frente a
+86,97 € del escenario 1. En aceite, 36,34 € frente a 35,13 €. Los desbordes de los recogidos se
+evalúan a la hora real de cada parada, con el mismo criterio en los dos escenarios.
 
 ### Curva de riesgo
 
@@ -204,11 +206,11 @@ según el modelo y según los sensores:
 
 | Textil | Contenedores | Km | Ruta | Desbordes (modelo) | Desbordes (sensores) | Total según sensores |
 |---|---:|---:|---:|---:|---:|---:|
-| 3 % | 17 | 41,4 | 108,84 € | 0,24 | 0,97 | 137,87 € |
-| 5 % | 15 | 40,2 | 96,14 € | 0,31 | 0,98 | 125,44 € |
-| **7 %** | 14 | 39,3 | 92,97 € | 0,36 | 1,09 | 125,64 € |
-| 10 % a 20 % | 12 | 31,3 | 78,63 € | 0,49 | 1,09 | 111,40 € |
-| 30 % | 9 | 21,5 | 59,96 € | 0,98 | 1,26 | 97,90 € |
+| 3 % | 17 | 41,4 | 108,84 € | 0,25 | 0,97 | 138,01 € |
+| 5 % | 15 | 40,2 | 96,14 € | 0,32 | 0,96 | 124,88 € |
+| **7 %** | 14 | 39,3 | 92,97 € | 0,38 | 1,10 | 126,11 € |
+| 10 % a 20 % | 12 | 31,3 | 78,63 € | 0,49 | 1,08 | 111,14 € |
+| 30 % | 9 | 21,5 | 59,96 € | 0,98 | 1,27 | 98,11 € |
 
 Se mantiene el 7 % para que los dos escenarios sigan la misma regla. No es el mismo nivel de servicio
 real: con menos información, el mismo 7 % deja más riesgo sin ver, como muestra este mismo día. Sin
@@ -229,9 +231,10 @@ sensores de ese día no se conocerían al planificar. El umbral se estudia en la
   falta un factor por tipo de ubicación y periodo, con pocos datos para estimarlo.
 - Los desbordes nuevos esperados con el contenedor recogido ($P^{si}$) suman dos casos: que se desborde
   antes de que llegue el camión y que vuelva a llenarse después. Puede contar dos veces un contenedor
-  en el que pasen las dos cosas, pero ninguno pasa del 2 %, así que la diferencia es despreciable. El
-  relleno se cuenta desde la llegada (09:00); en el escenario 1, desde la lectura (06:00), que da algo
-  más de riesgo. Son tres horas sobre un plazo de 47.
+  en el que pasen las dos cosas, pero ninguno pasa del 2 %, así que la diferencia es despreciable. En
+  los dos escenarios el relleno se cuenta desde la llegada del camión. La selección usa la llegada
+  nominal (09:00) y los indicadores se evalúan después a la hora real de cada parada; la ruta no se
+  vuelve a optimizar con ese riesgo actualizado.
 - La carga de cada viaje supone que los contenedores se llenan de forma independiente. Se ha medido
   (correlación −0,03 en textil y −0,05 en aceite entre recogidas del mismo día), pero un día con mucha
   más entrega en toda la ciudad haría que los viajes fueran más cargados de lo previsto.
