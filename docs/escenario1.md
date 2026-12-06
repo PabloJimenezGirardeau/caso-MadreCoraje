@@ -137,7 +137,12 @@ solo hay tres lunes después del corte, así que esas cifras son orientativas. L
 
 - Ocho semanas de lecturas no muestran estacionalidad: el ritmo se supone constante en el horizonte. En
   textil son dos días; en aceite, siete.
-- Se supone que el camión llega unas 3 horas después de la lectura para estimar los kg; el error que
-  introduce es pequeño (menos de 1 punto en textil).
+- Para decidir qué se recoge, se supone que el camión llega unas 3 horas después de la lectura; el
+  error que introduce es pequeño (menos de 1 punto en textil). La carga de cada viaje sí se calcula a
+  la hora real de llegada.
 - La probabilidad de volver a llenarse tras vaciarlo se calcula desde la hora de la lectura, lo que la
-  sobreestima un poco; es prudente.
+  sobreestima un poco; es prudente. Sumada a la de desbordarse antes de que llegue el camión, puede
+  contar dos veces un contenedor en el que pasen las dos cosas; ninguno pasa del 5 %, así que la
+  diferencia es despreciable.
+- «Llegó a 100» en la validación es una lectura saturada, no un desborde confirmado: el sensor tiene
+  ±4 puntos de error.

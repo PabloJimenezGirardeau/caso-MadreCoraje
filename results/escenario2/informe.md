@@ -67,11 +67,13 @@ Regla ingenua: kg medios por día del contenedor; avisa si se desbordó en más 
 
 ## ¿Los contenedores nuevos restan carga a sus vecinos?
 
-| Nuevo | Alta | Vecinos (≤ 1 km) | Cambio vecinos | Cambio resto | Efecto | IC 95 % |
-|---|---|---|---:|---:|---:|---|
-| TEX-021 | 2026-09-01 | 5 | 6,7 % | 8,5 % | -1,7 % | -9 a 7 % |
-| TEX-032 | 2026-06-15 | 3 | -11,8 % | -11,9 % | 0,1 % | -16 a 19 % |
-| TEX-060 | 2026-10-05 | 2 | 21,3 % | 20,5 % | 0,7 % | -9 a 12 % |
+| Nuevo | Alta | Días observados después | Vecinos (≤ 1 km) | Cambio vecinos | Cambio resto | Efecto | IC 95 % |
+|---|---|---:|---:|---:|---:|---:|---|
+| TEX-021 | 2026-09-01 | 80 | 5 | 6,7 % | 8,5 % | -1,7 % | -9 a 7 % |
+| TEX-032 | 2026-06-15 | 116 | 3 | -11,8 % | -11,9 % | 0,1 % | -16 a 19 % |
+| TEX-060 | 2026-10-05 | 46 | 2 | 21,3 % | 20,5 % | 0,7 % | -9 a 12 % |
+
+Análisis exploratorio: no se usa para ajustar el modelo. Un intervalo que cruza el 0 dice que no se detecta un efecto con estos datos, no que no lo haya.
 
 ## Plan del día
 

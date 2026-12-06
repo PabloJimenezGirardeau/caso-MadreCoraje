@@ -9,7 +9,8 @@ resultados se guardan en `results/escenario2/`.
 ## 1. Lo que dice el histórico
 
 - **3.689 recogidas** entre noviembre de 2024 y el 20/11/2026. Las rutas fijas pasaban cada **14 días**
-  por cada contenedor de textil y cada **28** por cada uno de aceite, siempre en semanas completas.
+  por cada contenedor de textil y cada **28** por cada uno de aceite, en semanas completas. Solo la
+  primera recogida de cada contenedor cuenta desde el alta: 71 intervalos de 1 a 26 días.
 - Cada recogida trae los kg y un **estado**, que en la práctica es un tramo de nivel. Las fronteras se
   estiman con las recogidas que tienen las dos cosas: **25 % y 75 %**, y la transición es nítida (unos
   0,5 puntos). Por encima del 75 % el estado es «lleno» y, si no cabía más, «desbordado».
@@ -32,7 +33,9 @@ $$K \sim \text{Gamma}\Big(\text{media} = r_i \cdot E,\quad CV^2 = a + \frac{b}{n
 - **Variabilidad:** $n$ son los días transcurridos. $a$ es la variabilidad que dura todo el intervalo
   (semanas flojas o fuertes) y $b/n$, la que se compensa de un día a otro. Las dos se estiman con el
   propio histórico, sobre intervalos de 14 y 28 días, en lugar de sumar días independientes; así el
-  modelo no se cree más seguro de lo que es.
+  modelo no se cree más seguro de lo que es. Como casi todos los intervalos son de 14, 28 o 56 días,
+  la variabilidad a 2 o 3 días es una extrapolación; la comprobación con sensores (apartado 3) la mide
+  a esos plazos.
 
 **Cada recogida entra en la verosimilitud según lo que se sabe de ella:**
 
@@ -46,11 +49,18 @@ $$K \sim \text{Gamma}\Big(\text{media} = r_i \cdot E,\quad CV^2 = a + \frac{b}{n
 supermercado, parroquia, punto limpio y «otros», donde van las ubicaciones con menos de 3
 contenedores). Se ajusta por máxima verosimilitud marginal, integrando el ritmo de cada contenedor en
 una rejilla de 64 valores, y se obtiene su distribución a posteriori. TEX-060, con 3 recogidas, queda
-cerca de la media de las parroquias y con más incertidumbre.
+cerca de la media de las parroquias y con más incertidumbre. Los grupos se forman con el inventario
+actual, también en la validación. No adelanta información: un contenedor sin recogidas antes del corte
+no aporta nada a la verosimilitud, y su tipo de ubicación es un dato fijo que se conoce desde el alta.
 
-**Fin de semana.** El histórico no lo puede distinguir, porque todos los intervalos tienen el mismo número
-de sábados y domingos. Se toma un factor 1. Con sensores salía 1,23; aquí no se usa, porque las lecturas
-no pueden entrar en este modelo.
+**Fin de semana.** El histórico casi no lo puede distinguir: salvo la primera recogida de cada
+contenedor, todos los intervalos son semanas completas, con el mismo número de sábados y domingos. Las
+71 primeras recogidas dan poca información y se confunden con el alta (no se sabe si el contenedor
+empezó vacío ni a qué hora se instaló). Se toma un factor 1. Con sensores salía 1,23; aquí no se usa,
+porque las lecturas no pueden entrar en este modelo. Para el 23/11 el efecto es pequeño y prudente: lo
+acumulado desde el último vaciado son semanas completas, a las que el factor no afecta, y el plazo hasta
+el miércoles no tiene fin de semana. Con el 1,23, ese plazo tendría un 6 % menos de depósito. Del viernes
+al lunes pasaría lo contrario, así que el factor entra en la sensibilidad (paso 6).
 
 **Sin scipy.** La función gamma incompleta y el optimizador (BFGS) están escritos en el módulo y se
 comprueban en los tests.
@@ -85,13 +95,16 @@ días es un CV de 0,21 en textil y de 0,12 en aceite. La parte que dura todo el 
 Se comparó, entre los 120 días anteriores y los posteriores al alta, el cambio del ritmo de los
 contenedores a menos de 1 km por carretera con el del resto (diferencias en diferencias):
 
-| Nuevo | Vecinos | Efecto | IC 95 % |
-|---|---:|---:|---|
-| TEX-021 | 5 | −1,7 % | −9 % a 7 % |
-| TEX-032 | 3 | +0,1 % | −16 % a 19 % |
-| TEX-060 | 2 | +0,7 % | −9 % a 12 % |
+| Nuevo | Días observados después | Vecinos | Efecto | IC 95 % |
+|---|---:|---:|---:|---|
+| TEX-021 | 80 | 5 | −1,7 % | −9 % a 7 % |
+| TEX-032 | 116 | 3 | +0,1 % | −16 % a 19 % |
+| TEX-060 | 46 | 2 | +0,7 % | −9 % a 12 % |
 
-No hay efecto. El modelo no lo incluye.
+**No se observa una disminución clara** en los vecinos. Eso no demuestra que no la haya: hay pocos
+vecinos (2 a 5), para TEX-021 y TEX-060 no han pasado los 120 días, y los intervalos son anchos. Es un
+análisis exploratorio. No se usa para ajustar ni para elegir el modelo, y el modelo no incluye ningún
+efecto de los contenedores nuevos.
 
 ## 3. Validación
 
@@ -210,6 +223,15 @@ sensores de ese día no se conocerían al planificar. El umbral se estudia en la
 
 - El ritmo de cada contenedor se supone estable dentro de cada mes, con la tendencia común. Un cambio
   puntual (un comercio que abre o cierra) no se ve hasta las recogidas siguientes.
+- La estacionalidad es común a todos los contenedores de un residuo. Recoge las bajadas de verano y
+  las subidas de primavera, otoño y Navidad, pero no distingue por ubicación: ni las vacaciones de los
+  colegios, ni la Semana Santa, ni la Feria en los bares, que en el aceite pueden ser fuertes. Haría
+  falta un factor por tipo de ubicación y periodo, con pocos datos para estimarlo.
+- Los desbordes nuevos esperados con el contenedor recogido ($P^{si}$) suman dos casos: que se desborde
+  antes de que llegue el camión y que vuelva a llenarse después. Puede contar dos veces un contenedor
+  en el que pasen las dos cosas, pero ninguno pasa del 2 %, así que la diferencia es despreciable. El
+  relleno se cuenta desde la llegada (09:00); en el escenario 1, desde la lectura (06:00), que da algo
+  más de riesgo. Son tres horas sobre un plazo de 47.
 - La carga de cada viaje supone que los contenedores se llenan de forma independiente. Se ha medido
   (correlación −0,03 en textil y −0,05 en aceite entre recogidas del mismo día), pero un día con mucha
   más entrega en toda la ciudad haría que los viajes fueran más cargados de lo previsto.

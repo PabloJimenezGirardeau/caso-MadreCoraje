@@ -340,13 +340,15 @@ def informe(r: Escenario2) -> str:
 
     if not res.canibalizacion.empty:
         L += ["## ¿Los contenedores nuevos restan carga a sus vecinos?", "",
-              "| Nuevo | Alta | Vecinos (≤ 1 km) | Cambio vecinos | Cambio resto | Efecto | IC 95 % |",
-              "|---|---|---|---:|---:|---:|---|"]
+              "| Nuevo | Alta | Días observados después | Vecinos (≤ 1 km) | Cambio vecinos | Cambio resto | Efecto | IC 95 % |",
+              "|---|---|---:|---:|---:|---:|---:|---|"]
         for _, f in res.canibalizacion.iterrows():
-            L.append(f"| {f['nuevo']} | {f['alta']} | {f['n_vecinos']} | {_num(f['cambio_vecinos_pct'], 1)} % | "
+            L.append(f"| {f['nuevo']} | {f['alta']} | {f['dias_despues']} | {f['n_vecinos']} | "
+                     f"{_num(f['cambio_vecinos_pct'], 1)} % | "
                      f"{_num(f['cambio_resto_pct'], 1)} % | {_num(f['efecto_pct'], 1)} % | "
                      f"{_num(f['ic95_pct'][0], 0)} a {_num(f['ic95_pct'][1], 0)} % |")
-        L.append("")
+        L += ["", "Análisis exploratorio: no se usa para ajustar el modelo. Un intervalo que cruza el 0 dice que "
+              "no se detecta un efecto con estos datos, no que no lo haya.", ""]
 
     L += ["## Plan del día", "", "| Indicador | " + " | ".join(tipos) + " |", "|---|" + "---:|" * len(tipos)]
     k = [r.indicadores[t] for t in tipos]
