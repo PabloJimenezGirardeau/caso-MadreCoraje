@@ -43,7 +43,9 @@ Factor de cada mes (media 1):
 | Falsas alarmas con el 7 % | 72 de 256 | 8 de 80 |
 | Anticipados / falsas alarmas, regla ingenua | 75 / 70 | 10 / 20 |
 | Brier (ingenua) | 0,046 (0,076) | 0,033 (0,043) |
-| Kg dentro del intervalo del 80 % / 50 % | 81 % / 51 % | 77 % / 42 % |
+| Recogidas con kg conocidos (pesadas o desbordadas) | 325 | 88 |
+| … dentro del intervalo del 80 % / 50 % | 86 % / 62 % | 80 % / 48 % |
+| … del 80 %: desbordadas / resto | 100 % / 82 % | 100 % / 77 % |
 
 Regla ingenua: kg medios por día del contenedor; avisa si se desbordó en más del 7 % de sus recogidas.
 
@@ -52,13 +54,16 @@ Regla ingenua: kg medios por día del contenedor; avisa si se desbordó en más 
 | | TEX | ACE |
 |---|---:|---:|
 | Días de ruta | 24 | 8 |
-| Casos (contenedor sin recoger hasta la siguiente ruta) | 1048 | 180 |
-| Error medio del nivel (puntos) | 7,4 | 4,7 |
-| Ídem, regla ingenua | 10,9 | 5,9 |
-| Llegaron a 100 antes de la siguiente ruta | 100 | 8 |
-| Anticipados con el 7 % | 99 de 100 | 8 de 8 |
-| Falsas alarmas con el 7 % | 114 de 948 | 8 de 172 |
-| Anticipados / falsas alarmas, regla ingenua | 88 / 358 | 8 / 52 |
+| Días hasta la siguiente ruta | 2 o 3 | 7 |
+| Casos (contenedor sin recoger hasta la siguiente ruta) | 969 | 175 |
+| No evaluables (falta la última lectura) | 19 | 5 |
+| Error medio del nivel (puntos) | 7,3 | 4,7 |
+| Ídem, regla ingenua | 10,8 | 5,9 |
+| Llegaron a 100 antes de la siguiente ruta | 93 | 8 |
+| … ya estaban a 100 el día de ruta / se llenaron después | 49 / 44 | 2 / 6 |
+| Anticipados con el 7 % | 93 de 93 | 8 de 8 |
+| Falsas alarmas con el 7 % | 109 de 876 | 8 de 167 |
+| Anticipados / falsas alarmas, regla ingenua | 85 / 334 | 8 / 51 |
 
 ## ¿Los contenedores nuevos restan carga a sus vecinos?
 
@@ -95,8 +100,8 @@ Regla ingenua: kg medios por día del contenedor; avisa si se desbordó en más 
 
 ## Frente al escenario 1 (con sensores)
 
-- **TEX**: error medio del nivel frente al filtrado con sensores 6,1 puntos. Deja sin recoger (riesgo según sensores): TEX-023 (65 %), TEX-025 (11 %), TEX-030 (24 %). Recoge de más: TEX-001, TEX-011, TEX-020, TEX-031, TEX-046.
-- **ACE**: error medio del nivel frente al filtrado con sensores 3,2 puntos. Deja sin recoger (riesgo según sensores): ninguno. Recoge de más: ACE-029.
+- **TEX**: error medio del nivel frente a la lectura de las 06:00 7,7 puntos (59 de 60 lecturas; sesgo -2,1) y frente al nivel filtrado con sensores 6,1. Deja sin recoger (riesgo según sensores): TEX-023 (65 %), TEX-025 (11 %), TEX-030 (24 %). Recoge de más: TEX-001, TEX-011, TEX-020, TEX-031, TEX-046.
+- **ACE**: error medio del nivel frente a la lectura de las 06:00 4,3 puntos (28 de 30 lecturas; sesgo -1,2) y frente al nivel filtrado con sensores 3,2. Deja sin recoger (riesgo según sensores): ninguno. Recoge de más: ACE-029.
 
 ## Curva de riesgo
 

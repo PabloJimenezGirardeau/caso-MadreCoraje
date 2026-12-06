@@ -6,6 +6,8 @@ import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
+import pandas as pd
+
 RAIZ = Path(__file__).resolve().parents[2]
 RUTA_CONFIG = RAIZ / "config" / "parametros.toml"
 
@@ -53,12 +55,24 @@ class Sensor:
         return self.instalacion_eur / self.vida_util_anios + 12.0 * self.cuota_eur_mes
 
 
+DIAS_SEMANA = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
+
+
 @dataclass(frozen=True)
 class Planificacion:
-    hora_lectura: int                 # minutos desde medianoche
+    hora_lectura: int                     # minutos desde medianoche
     horas_hasta_recogida: float
     cuantil_carga: float
-    siguiente_ruta: dict[str, str]    # por tipo de residuo
+    dias_ruta: dict[str, tuple[int, ...]]  # por tipo de residuo: días de la semana con ruta (0 = lunes)
+
+    def es_dia_de_ruta(self, tipo: str, fecha) -> bool:
+        return pd.Timestamp(fecha).day_of_week in self.dias_ruta[tipo]
+
+    def siguiente_ruta(self, tipo: str, fecha) -> pd.Timestamp:
+        """Siguiente día de ruta después de `fecha`: la oportunidad si ese día no se recoge."""
+        d = pd.Timestamp(fecha).normalize()
+        return next(d + pd.Timedelta(days=k) for k in range(1, 8)
+                    if (d + pd.Timedelta(days=k)).day_of_week in self.dias_ruta[tipo])
 
 
 @dataclass(frozen=True)
@@ -120,7 +134,8 @@ def cargar_config(ruta: Path = RUTA_CONFIG) -> Config:
             hora_lectura=a_minutos(toml["planificacion"]["hora_lectura"]),
             horas_hasta_recogida=toml["planificacion"]["horas_hasta_recogida"],
             cuantil_carga=toml["planificacion"]["cuantil_carga"],
-            siguiente_ruta=dict(toml["planificacion"]["siguiente_ruta"]),
+            dias_ruta={t: tuple(DIAS_SEMANA.index(d) for d in dias)
+                       for t, dias in toml["planificacion"]["dias_ruta"].items()},
         ),
         escenario1=Escenario1(**toml["escenario1"]),
         escenario2=Escenario2(**{**toml["escenario2"],

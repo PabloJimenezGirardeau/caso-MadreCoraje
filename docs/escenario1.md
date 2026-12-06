@@ -108,23 +108,28 @@ La hoja de ruta de cada vehículo está en `results/escenario1/hoja_de_ruta_TEX.
 
 ## 5. Validación
 
-Se estimó todo con las lecturas hasta el 31/10/2026. Desde cada día de ruta posterior se predijo la
-lectura al cabo de 2 días (textil) o 7 (aceite), siempre que no hubiera recogida entre medias. Se
-compara con una regla ingenua: última lectura + subida media diaria.
+Se estimó todo con las lecturas hasta el 31/10/2026, también el error del sensor (σ = 3,98 con los
+datos hasta el corte, frente a 4,23 con todos). Desde cada día de ruta posterior se predijo la lectura
+del siguiente día de ruta, siempre que no hubiera recogida entre medias: en textil 2 días, o 3 del
+viernes al lunes; en aceite, de lunes a lunes. Se compara con una regla ingenua: última lectura +
+subida media diaria.
 
 | | Textil | Aceite |
 |---|---:|---:|
-| Predicciones | 469 | 154 |
-| Error medio del nivel (puntos) | 5,5 | 5,7 |
-| Ídem con la regla ingenua | 6,0 | 6,7 |
-| Contenedores que llegaron a 100 | 11 | 4 |
-| Anticipados con el 7 % | **11** | **3** |
-| Falsas alarmas con el 7 % | 21 de 437 | 0 de 141 |
-| Anticipados con la regla ingenua | 8 | 2 |
-| Error medio de los kg al recoger | 7,4 kg | 2,5 kg |
+| Días de ruta evaluados | 9 | 3 |
+| Predicciones | 449 | 65 |
+| Error medio del nivel (puntos) | 6,3 | 5,3 |
+| Ídem con la regla ingenua | 6,8 | 6,9 |
+| Contenedores que llegaron a 100 | 14 | 2 |
+| Anticipados con el 7 % | **14** | **2** |
+| Falsas alarmas con el 7 % | 18 de 415 | 0 de 60 |
+| Anticipados con la regla ingenua | 6 | 2 |
+| Error medio de los kg al recoger | 7,4 kg | 2,4 kg |
 
 El error del nivel no puede bajar mucho de 3,4 puntos: es lo que añade el propio ruido del sensor
-(σ · 0,8). Con el 7 % se anticipan todos los llenados de textil, pagando unas pocas visitas de más.
+(σ · 0,8). Con el 7 % se anticipan todos los llenados, pagando unas pocas visitas de más. En aceite
+solo hay tres lunes después del corte, así que esas cifras son orientativas. La etiqueta «llegó a
+100» es una lectura saturada, no un desborde confirmado: el sensor tiene error.
 
 ## 6. Limitaciones
 

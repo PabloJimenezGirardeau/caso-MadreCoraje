@@ -47,28 +47,31 @@ def validar_con_sensores(res: historico.ResultadoHistorico, datos: Datos, cfg: C
 
     En cada día de ruta D y para cada contenedor que no se recogió entre D y la siguiente ruta,
     se compara su probabilidad de desborde con lo ocurrido: alguna lectura de 100 hasta la
-    siguiente ruta. Los que sí se recogieron no se pueden comprobar (no se sabe qué habría pasado).
+    siguiente ruta (2 días, 3 del viernes al lunes; 7 en aceite, que solo tiene ruta el lunes).
+    Los que sí se recogieron no se pueden comprobar (no se sabe qué habría pasado). Si no llegó
+    ninguna lectura de 100 y falta la última, el caso queda «no evaluable»: que falte una lectura
+    no es evidencia de que no se llenara.
+
+    La etiqueta es la lectura saturada (≥ 99,95), no un desborde confirmado: el sensor tiene error.
     """
     riesgo = cfg.escenario2.riesgo_max
     lect = datos.lecturas.assign(dia=datos.lecturas["fecha_hora"].dt.normalize()).pivot(
         index="dia", columns="id", values="nivel_pct")
     recogidas = datos.historico.groupby("id")["fecha"].apply(lambda s: np.sort(s.to_numpy()))
     corte = pd.Timestamp(cfg.escenario2.fecha_corte_entrenamiento)
-    plan = pd.Timestamp(cfg.fecha_plan)
+    plan = cfg.planificacion
     resumen, filas = {}, []
     for tipo in cfg.residuos:
         m = res.modelos_entreno[tipo]
         cal = m.calendario
-        h = (pd.Timestamp(cfg.planificacion.siguiente_ruta[tipo]) - plan).days
-        dias_ruta = (0, 2, 4) if h <= 3 else (plan.day_of_week,)
         entreno = datos.historico[(datos.historico["tipo"] == tipo) & (datos.historico["fecha"] <= corte)]
         cap = entreno["id"].map(datos.contenedores["capacidad_kg"])
         tasa = (100 * entreno["kg_recogidos"] / cap / entreno["dias_desde_ultima"]).groupby(entreno["id"]).mean()
         frec = (entreno["estado_observado"] == historico.DESBORDADO).groupby(entreno["id"]).mean()
         for D in lect.index:
-            if D.day_of_week not in dias_ruta or D + pd.Timedelta(days=h) > lect.index.max():
+            if not plan.es_dia_de_ruta(tipo, D) or plan.siguiente_ruta(tipo, D) > lect.index.max():
                 continue
-            fin = D + pd.Timedelta(days=h)
+            fin = plan.siguiente_ruta(tipo, D)
             pos = historico.posiciones(cfg, tipo, D, fin)
             for i in m.ids:
                 r = recogidas.get(i, np.array([], dtype="datetime64[us]"))
@@ -80,23 +83,35 @@ def validar_con_sensores(res: historico.ResultadoHistorico, datos: Datos, cfg: C
                     continue
                 ultimo = historico.dia(antes[-1]) if len(antes) else historico.dia(alta)
                 serie = lect.loc[D:fin, i]
+                if (serie >= 99.95).any():
+                    desborda = 1.0
+                elif fin in serie.index and not np.isnan(serie[fin]):
+                    desborda = 0.0
+                else:
+                    desborda = np.nan
                 nivel = historico.media_cdf(m.cdf(i, ultimo, pos["lectura"], cal))
                 filas.append({
-                    "tipo": tipo, "origen": D, "id": i, "lectura": lect.at[D, i], "nivel": nivel,
+                    "tipo": tipo, "origen": D, "dias": (fin - D).days, "id": i, "lectura": lect.at[D, i],
+                    "nivel": nivel,
                     "nivel_ingenuo": min(100.0, float(tasa.get(i, tasa.mean())) * (pos["lectura"] - ultimo)),
                     "p_no": m.prob_lleno(i, ultimo, pos["horizonte"], cal),
                     "frec_ingenua": float(frec.get(i, frec.mean())),
-                    "desborda": bool((serie >= 99.95).any()),
+                    "lleno_al_origen": bool(lect.at[D, i] >= 99.95), "desborda": desborda,
                 })
-    r = pd.DataFrame(filas)
+    todos = pd.DataFrame(filas)
+    r = todos.dropna(subset=["desborda"]).astype({"desborda": bool})
     r["aviso"] = r["p_no"] > riesgo
     r["aviso_ingenuo"] = r["frec_ingenua"] > riesgo
     for tipo, g in r.groupby("tipo"):
-        con = g.dropna(subset=["lectura"])
+        con = todos[(todos["tipo"] == tipo)].dropna(subset=["lectura"])
         resumen[tipo] = {
-            "casos": len(g), "dias_de_ruta": int(g["origen"].nunique()),
+            "casos": len(g), "no_evaluables": int(todos.loc[todos["tipo"] == tipo, "desborda"].isna().sum()),
+            "dias_de_ruta": int(g["origen"].nunique()),
+            "horizonte_dias": sorted(int(d) for d in g["dias"].unique()),
             "error_medio_nivel": float((con["nivel"] - con["lectura"]).abs().mean()),
             "error_medio_nivel_ingenuo": float((con["nivel_ingenuo"] - con["lectura"]).abs().mean()),
+            "llenos_al_origen": int(g["lleno_al_origen"].sum()),
+            "llenados_nuevos": int((g["desborda"] & ~g["lleno_al_origen"]).sum()),
             "desbordes": int(g["desborda"].sum()), "desbordes_previstos": float(g["p_no"].sum()),
             "anticipados": int((g["aviso"] & g["desborda"]).sum()),
             "falsas_alarmas": int((g["aviso"] & ~g["desborda"]).sum()),
@@ -146,14 +161,21 @@ def curva_riesgo(est: pd.DataFrame, datos: Datos, residuo: Residuo, cfg: Config,
 
 
 def comparar(e2_est: pd.DataFrame, e1: escenario1.Escenario1, soluciones: dict[str, Solucion]) -> dict[str, dict]:
-    """Día del plan: estimación sin sensores frente a la del escenario 1 (que usa las lecturas)."""
+    """Día del plan: estimación sin sensores frente a la lectura real de las 06:00 y frente al
+    nivel filtrado del escenario 1. Ninguno es la verdad exacta: la lectura tiene ±4 puntos de
+    error y se satura en 100; el filtro es una estimación que combina todas las lecturas."""
     salida = {}
     for tipo, s2 in soluciones.items():
         s1 = e1.soluciones[tipo]
         a, b = set(s1.visitados), set(s2.visitados)
         x = e2_est[e2_est["tipo"] == tipo]
         n1 = e1.contenedores.loc[x.index, "nivel"]
+        lectura = e1.contenedores.loc[x.index, "lectura"].dropna()
+        dif = x.loc[lectura.index, "nivel"] - lectura
         salida[tipo] = {
+            "lecturas_disponibles": int(len(lectura)), "contenedores": int(len(x)),
+            "error_medio_nivel_vs_lectura": float(dif.abs().mean()),
+            "sesgo_nivel_vs_lectura": float(dif.mean()),
             "error_medio_nivel_vs_sensores": float((x["nivel"] - n1).abs().mean()),
             "sesgo_nivel_vs_sensores": float((x["nivel"] - n1).mean()),
             "en_ambos": sorted(a & b),
@@ -260,7 +282,10 @@ def informe(r: Escenario2) -> str:
         ("Falsas alarmas con el 7 %", lambda x: f"{x['falsas_alarmas']} de {x['sin_desborde']}"),
         ("Anticipados / falsas alarmas, regla ingenua", lambda x: f"{x['anticipados_ingenuo']} / {x['falsas_alarmas_ingenuo']}"),
         ("Brier (ingenua)", lambda x: f"{_num(x['brier'], 3)} ({_num(x['brier_ingenuo'], 3)})"),
-        ("Kg dentro del intervalo del 80 % / 50 %", lambda x: f"{_pct(x['cobertura_80'])} / {_pct(x['cobertura_50'])}"),
+        ("Recogidas con kg conocidos (pesadas o desbordadas)", lambda x: str(x["cobertura_casos"])),
+        ("… dentro del intervalo del 80 % / 50 %", lambda x: f"{_pct(x['cobertura_80'])} / {_pct(x['cobertura_50'])}"),
+        ("… del 80 %: desbordadas / resto",
+         lambda x: f"{_pct(x['cobertura_80_desbordados'])} / {_pct(x['cobertura_80_resto'])}"),
     ]
     for nombre, f in filas:
         L.append(f"| {nombre} | " + " | ".join(f(x) for x in v) + " |")
@@ -272,10 +297,14 @@ def informe(r: Escenario2) -> str:
         s = [r.sensores[t] for t in tipos]
         for nombre, f in [
             ("Días de ruta", lambda x: str(x["dias_de_ruta"])),
+            ("Días hasta la siguiente ruta", lambda x: " o ".join(map(str, x["horizonte_dias"]))),
             ("Casos (contenedor sin recoger hasta la siguiente ruta)", lambda x: str(x["casos"])),
+            ("No evaluables (falta la última lectura)", lambda x: str(x["no_evaluables"])),
             ("Error medio del nivel (puntos)", lambda x: _num(x["error_medio_nivel"], 1)),
             ("Ídem, regla ingenua", lambda x: _num(x["error_medio_nivel_ingenuo"], 1)),
             ("Llegaron a 100 antes de la siguiente ruta", lambda x: str(x["desbordes"])),
+            ("… ya estaban a 100 el día de ruta / se llenaron después",
+             lambda x: f"{x['llenos_al_origen']} / {x['llenados_nuevos']}"),
             ("Anticipados con el 7 %", lambda x: f"{x['anticipados']} de {x['desbordes']}"),
             ("Falsas alarmas con el 7 %", lambda x: f"{x['falsas_alarmas']} de {x['sin_desborde']}"),
             ("Anticipados / falsas alarmas, regla ingenua", lambda x: f"{x['anticipados_ingenuo']} / {x['falsas_alarmas_ingenuo']}"),
@@ -320,8 +349,11 @@ def informe(r: Escenario2) -> str:
         for t in tipos:
             c = r.comparacion[t]
             deja = ", ".join(f"{i} ({_pct(p)})" for i, p in c["p_no_sensores_de_los_que_deja"].items()) or "ninguno"
-            L += [f"- **{t}**: error medio del nivel frente al filtrado con sensores {_num(c['error_medio_nivel_vs_sensores'], 1)} "
-                  f"puntos. Deja sin recoger (riesgo según sensores): {deja}. Recoge de más: "
+            L += [f"- **{t}**: error medio del nivel frente a la lectura de las 06:00 "
+                  f"{_num(c['error_medio_nivel_vs_lectura'], 1)} puntos ({c['lecturas_disponibles']} de "
+                  f"{c['contenedores']} lecturas; sesgo {_num(c['sesgo_nivel_vs_lectura'], 1)}) y frente al nivel "
+                  f"filtrado con sensores {_num(c['error_medio_nivel_vs_sensores'], 1)}. "
+                  f"Deja sin recoger (riesgo según sensores): {deja}. Recoge de más: "
                   f"{', '.join(c['solo_sin_sensores']) or 'ninguno'}."]
 
     L += ["", "## Curva de riesgo", "", "| Residuo | Riesgo máx. | Contenedores | Km | Ruta (€) | Desbordes (modelo) | "

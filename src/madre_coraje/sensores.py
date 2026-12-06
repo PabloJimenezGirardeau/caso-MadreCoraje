@@ -129,9 +129,12 @@ def construir_series(datos: Datos) -> dict[str, Serie]:
     return series
 
 
-def estimar_sigma(series: dict[str, Serie]) -> float:
-    """Error del sensor: recién vaciado el nivel real es ~0 y la lectura es max(0, error)."""
-    vacias = np.concatenate([s.lecturas[s.recogida] for s in series.values()])
+def estimar_sigma(series: dict[str, Serie], hasta: pd.Timestamp | None = None) -> float:
+    """Error del sensor: recién vaciado el nivel real es ~0 y la lectura es max(0, error).
+
+    Con `hasta` solo se usan las lecturas hasta esa fecha (validación sin mirar el futuro)."""
+    vacias = np.concatenate([
+        s.lecturas[s.recogida & (True if hasta is None else s.fechas <= hasta)] for s in series.values()])
     vacias = vacias[~np.isnan(vacias)]
     return float(math.sqrt(2.0 * np.mean(vacias**2)))
 
@@ -323,7 +326,7 @@ def estimar_contenedor(aj: Ajuste, i: str, lectura: float, origen: pd.Timestamp,
     )
 
 
-def horas_hasta(origen: pd.Timestamp, hora_lectura: int, siguiente: str, hora_salida: int) -> float:
+def horas_hasta(origen: pd.Timestamp, hora_lectura: int, siguiente, hora_salida: int) -> float:
     inicio = origen + pd.Timedelta(minutes=hora_lectura)
     fin = pd.Timestamp(siguiente) + pd.Timedelta(minutes=hora_salida)
     return (fin - inicio).total_seconds() / 3600.0
@@ -348,7 +351,7 @@ def estimar(datos: Datos, cfg: Config) -> ResultadoSensores:
         aj = ajustar(series, tipo, sigma, dias[tipo])
         ajustes[tipo] = aj
         horizonte = horas_hasta(origen, cfg.planificacion.hora_lectura,
-                                cfg.planificacion.siguiente_ruta[tipo], cfg.jornada.inicio)
+                                cfg.planificacion.siguiente_ruta(tipo, origen), cfg.jornada.inicio)
         for i in aj.pesos:
             s = series[i]
             if s.fechas[-1] != origen:
@@ -367,22 +370,22 @@ def estimar(datos: Datos, cfg: Config) -> ResultadoSensores:
 def validar(datos: Datos, cfg: Config) -> dict:
     """Ajusta con las lecturas hasta la fecha de corte y predice las de después.
 
-    Desde cada día de ruta posterior al corte se predice la lectura al cabo de 2 días (textil)
-    o 7 (aceite), si entre medias no hay recogida, y se compara con lo leído. También se
-    comparan los kg previstos al recoger con los pesados.
+    Desde cada día de ruta del residuo posterior al corte se predice la lectura del siguiente día
+    de ruta (textil: 2 días, o 3 del viernes al lunes; aceite: 7), si entre medias no hay
+    recogida, y se compara con lo leído. También se comparan los kg previstos al recoger con los
+    pesados. Nada posterior al corte interviene en el ajuste, tampoco el error del sensor.
     """
     corte = pd.Timestamp(cfg.escenario1.fecha_corte_validacion)
     series = construir_series(datos)
-    sigma = estimar_sigma(series)  # recién vaciados: no depende del corte
+    sigma = estimar_sigma(series, hasta=corte)
     dias = estimar_dias_semana(series, hasta=corte)
     fin = max(s.fechas[-1] for s in series.values())
-    horizonte = {"TEX": 2, "ACE": 7}
     pesos_hist = datos.historico.set_index(["id", "fecha"])
     salida = {}
     for tipo, residuo in cfg.residuos.items():
-        h = horizonte[tipo]
-        origenes = [d for d in pd.date_range(corte + pd.Timedelta(days=1), fin - pd.Timedelta(days=h))
-                    if d.day_of_week in (0, 2, 4)]
+        plan = cfg.planificacion
+        origenes = [d for d in pd.date_range(corte + pd.Timedelta(days=1), fin)
+                    if plan.es_dia_de_ruta(tipo, d) and plan.siguiente_ruta(tipo, d) <= fin]
         aj = ajustar(series, tipo, sigma, dias[tipo], hasta=corte, guardar_fechas=origenes)
         filas = []
         for i, s in series.items():
@@ -390,9 +393,11 @@ def validar(datos: Datos, cfg: Config) -> dict:
                 continue
             pos = {d: k for k, d in enumerate(s.fechas)}
             for o in origenes:
-                if o not in pos or pos[o] + h >= len(s.fechas):
+                destino = plan.siguiente_ruta(tipo, o)
+                if o not in pos or destino not in pos:
                     continue
-                t0, t1 = pos[o], pos[o] + h
+                t0, t1 = pos[o], pos[destino]
+                h = (destino - o).days
                 y0, y1 = s.lecturas[t0], s.lecturas[t1]
                 if np.isnan(y1) or s.recogida[t0 + 1: t1 + 1].any():
                     continue
@@ -406,7 +411,7 @@ def validar(datos: Datos, cfg: Config) -> dict:
                 previas = s.lecturas[: int(np.searchsorted(s.fechas, corte, side="right"))]
                 subida = np.nanmean(np.diff(previas)[np.diff(previas) > -10]) if len(previas) > 2 else 0.0
                 filas.append({
-                    "id": i, "origen": o, "lectura_origen": y0, "lectura_final": y1,
+                    "id": i, "origen": o, "dias": h, "lectura_origen": y0, "lectura_final": y1,
                     "prevista": nivel_medio(prevista), "p_llena": prob_lectura_llena(prevista, sigma),
                     "ingenua": min(100.0, (y0 if not np.isnan(y0) else nivel_medio(b)) + h * subida),
                 })
@@ -438,7 +443,9 @@ def validar(datos: Datos, cfg: Config) -> dict:
         avisa = sin_llenar["p_llena"] > umbral
         avisa_ingenuo = sin_llenar["ingenua"] >= 100
         salida[tipo] = {
-            "horizonte_dias": h,
+            "horizonte_dias": sorted(int(d) for d in t["dias"].unique()),
+            "dias_de_ruta": len(origenes),
+            "sigma": sigma,
             "umbral": umbral,
             "llenas_anticipadas": int((avisa & llena).sum()),
             "falsas_alarmas": int((avisa & ~llena).sum()),

@@ -417,7 +417,16 @@ def media_cdf(c: np.ndarray) -> float:
 
 
 def cuantil_cdf(c: np.ndarray, q: float) -> float:
-    return float(REJILLA_Q[min(int(np.searchsorted(c, q - 1e-12)), len(REJILLA_Q) - 1)])
+    """Cuantil q interpolando entre los puntos de REJILLA_Q (la CDF puede tener tramos planos).
+
+    El último punto es la masa en 100 (desbordado): ahí no se interpola, el cuantil es 100."""
+    k = int(np.searchsorted(c, q - 1e-12))
+    if k == 0:
+        return float(REJILLA_Q[0])
+    if k >= len(c) - 1:
+        return float(REJILLA_Q[-1])
+    f = (q - c[k - 1]) / (c[k] - c[k - 1])            # c[k-1] < q <= c[k]
+    return float(REJILLA_Q[k - 1] + min(max(f, 0.0), 1.0) * (REJILLA_Q[k] - REJILLA_Q[k - 1]))
 
 
 # --- ajuste ---------------------------------------------------------------------------------
@@ -529,13 +538,16 @@ def validar(modelo: Modelo, obs: Observaciones, contenedores: pd.DataFrame, entr
         p = modelo.prob_lleno(i, obs.inicio[j], obs.fin[j], cal)
         n = obs.fin[j] - obs.inicio[j]
         y = obs.y[j]
-        pit = float(np.interp(min(y, LLENO), REJILLA_Q, c)) if not np.isnan(y) else np.nan
+        # Nivel recuperable min(K, 100): el peso, o 100 si estaba desbordado (aunque no se pesara).
+        recuperable = LLENO if obs.estado[j] == DESBORDADO else min(y, LLENO)
+        q10, q25, q75, q90 = (cuantil_cdf(c, q) for q in (0.1, 0.25, 0.75, 0.9))
         filas.append({
             "id": i, "fecha": EPOCA + pd.Timedelta(days=int(obs.fin[j])), "dias": int(n),
             "estado": obs.estado[j], "kg": y * cap[i] / 100, "kg_previstos": nivel * cap[i] / 100,
             "kg_ingenuo": min(LLENO, tasa_ing.get(i, tasa_media) * n) * cap[i] / 100,
             "p_desborde": p, "frec_desborde_ingenua": float(frec.get(i, frec_media)),
-            "desbordado": obs.estado[j] == DESBORDADO, "pit": pit if obs.estado[j] != DESBORDADO else np.nan,
+            "desbordado": obs.estado[j] == DESBORDADO, "nivel_recuperable": recuperable,
+            "p10": q10, "p25": q25, "p75": q75, "p90": q90,
             "log_predictiva": float(logpred[j]),
         })
     r = pd.DataFrame(filas)
@@ -546,7 +558,12 @@ def validar(modelo: Modelo, obs: Observaciones, contenedores: pd.DataFrame, entr
     calib = r.groupby(tramos, observed=True).agg(casos=("desbordado", "size"), prevista=("p_desborde", "mean"),
                                                  observada=("desbordado", "mean")).reset_index()
     calib["tramo"] = calib["p_desborde"].astype(str)
-    pit = r["pit"].dropna()
+    # Cobertura de los intervalos centrales del nivel recuperable, en todas las recogidas en que se
+    # conoce: con peso o desbordadas. min(K, 100) tiene masa en 100: un desbordado cae dentro del
+    # intervalo si su límite superior llega a 100.
+    conocido = r.dropna(subset=["nivel_recuperable"])
+    dentro = lambda lo, hi: ((conocido[lo] - 1e-9 <= conocido["nivel_recuperable"])
+                             & (conocido["nivel_recuperable"] <= conocido[hi] + 1e-9))
     resumen = {
         "recogidas": len(r), "con_peso": len(con_kg),
         "error_medio_kg": float(err.mean()), "error_medio_kg_ingenuo": float(err_ing.mean()),
@@ -560,8 +577,11 @@ def validar(modelo: Modelo, obs: Observaciones, contenedores: pd.DataFrame, entr
         "sin_desborde": int((~r["desbordado"]).sum()),
         "brier": float(((r["p_desborde"] - r["desbordado"]) ** 2).mean()),
         "brier_ingenuo": float(((r["frec_desborde_ingenua"] - r["desbordado"]) ** 2).mean()),
-        "cobertura_80": float(pit.between(0.1, 0.9).mean()),
-        "cobertura_50": float(pit.between(0.25, 0.75).mean()),
+        "cobertura_casos": len(conocido),
+        "cobertura_80": float(dentro("p10", "p90").mean()),
+        "cobertura_50": float(dentro("p25", "p75").mean()),
+        "cobertura_80_desbordados": float(dentro("p10", "p90")[conocido["desbordado"]].mean()),
+        "cobertura_80_resto": float(dentro("p10", "p90")[~conocido["desbordado"]].mean()),
         "log_predictiva_media": float(r["log_predictiva"].mean()),
         "calibracion": calib[["tramo", "casos", "prevista", "observada"]].to_dict("records"),
     }
@@ -680,7 +700,7 @@ def ejecutar(historico: pd.DataFrame, contenedores: pd.DataFrame, distancias: pd
         m = ajustar(obs, contenedores, tipo, esp, cfg, d1, m_ent)
         finales[tipo] = m
         cal = m.calendario
-        pos = posiciones(cfg, tipo, fecha, pd.Timestamp(cfg.planificacion.siguiente_ruta[tipo]))
+        pos = posiciones(cfg, tipo, fecha, cfg.planificacion.siguiente_ruta(tipo, fecha))
         ultimos = pd.Series(obs.fin, index=obs.id).groupby(level=0).max()
         for i in m.ids:
             alta = dia(contenedores.at[i, "fecha_alta"])

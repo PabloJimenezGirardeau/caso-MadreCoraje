@@ -238,7 +238,8 @@ def resolver_exacto(p: Problema, limite_s: float = 120.0) -> Solucion:
         elif con_ventana:
             avisos.append(f"CP-SAT: {estado} en {limite_s:g} s; se usa la ruta de la heurística")
 
-    # En empate gana la exacta, que es la que trae certificado.
+    # En empate gana la exacta, que es la que trae certificado. `inicial` es siempre válida:
+    # resolver_heuristica lanza un error si su ruta incumple alguna restricción.
     mejor = min([*validas, inicial], key=lambda s: s.clave(p))
     # La cota supone visitados todos los `obligados`: solo certifica una ruta que lo cumpla.
     mejor.cota = cota if obligados <= set(mejor.visitados) else float("-inf")

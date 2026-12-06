@@ -126,7 +126,31 @@ def test_validacion_mejor_que_la_regla_ingenua(res):
 
 
 def test_intervalos_calibrados_en_textil(res):
-    assert 0.72 <= res.validacion["TEX"]["cobertura_80"] <= 0.88
+    v = res.validacion["TEX"]
+    assert 0.72 <= v["cobertura_80"] <= 0.88
+    # Se cuentan todas las recogidas con kg conocidos, también las desbordadas.
+    assert v["cobertura_casos"] == v["con_peso"] + int(
+        (res.validacion_recogidas.query("tipo == 'TEX'")["desbordado"]
+         & res.validacion_recogidas.query("tipo == 'TEX'")["kg"].isna()).sum())
+
+
+def test_riesgo_crece_con_el_horizonte(res):
+    # Las probabilidades de la cola tienen que ser coherentes: esperar más nunca baja el riesgo.
+    for tipo, m in res.modelos.items():
+        for i in m.ids:
+            t0 = H.dia("2026-10-01")
+            p = [m.prob_lleno(i, t0, t0 + n) for n in np.linspace(0.5, 50, 40)]
+            assert np.all(np.diff(p) >= -1e-12), i
+
+
+def test_cuantil_interpolado():
+    c = np.clip(H.REJILLA_Q / 80.0, 0, 1)          # uniforme en [0, 80]
+    assert H.cuantil_cdf(c, 0.5) == pytest.approx(40.0)
+    assert H.cuantil_cdf(c, 0.9) == pytest.approx(72.0)
+    # Con un 30 % de masa en 100 (desbordado), el percentil 90 es 100, no un punto del salto.
+    c = np.minimum(H.REJILLA_Q / 100.0 * 0.7 / 0.995, 0.7)
+    c[-1] = 1.0
+    assert H.cuantil_cdf(c, 0.9) == 100.0
 
 
 def test_estimaciones_del_dia(res, datos):

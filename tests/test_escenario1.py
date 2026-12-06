@@ -86,3 +86,16 @@ def test_tabla_de_decisiones(e1):
     recogidos = {i for s in e1.soluciones.values() for i in s.visitados}
     assert set(t.index[t["decision"].isin(["obligatorio", "opcional"])]) == recogidos
     assert (t.loc[t["decision"] == "no se recoge", "p_no"] <= e1.riesgo_max).all()
+
+
+def test_evitable_sin_truncar(e1):
+    # p_evitable se trunca en 0; comprobamos que nunca hace falta, así el objetivo del motor
+    # coincide con el coste esperado de los indicadores.
+    est = e1.contenedores
+    assert (est["p_no"] - est["p_ya"] - est["p_si"]).min() >= -1e-9
+
+
+def test_validacion_con_el_calendario_real(e1):
+    # Textil: 2 días, o 3 del viernes al lunes. Aceite: de lunes a lunes.
+    assert e1.validacion["TEX"]["horizonte_dias"] == [2, 3]
+    assert e1.validacion["ACE"]["horizonte_dias"] == [7]

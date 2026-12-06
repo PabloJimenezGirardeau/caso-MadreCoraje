@@ -33,12 +33,13 @@ Recogiendo solo los ya desbordados y lo que compense en coste se recogerían 4 c
 
 | | Textil | Aceite |
 |---|---:|---:|
-| Horizonte (días) | 2 | 7 |
-| Predicciones | 469 | 154 |
-| Error medio del nivel (puntos) | 5,53 | 5,65 |
-| Ídem, última lectura + subida media | 6,03 | 6,69 |
-| Llenados observados | 11 | 4 |
-| Anticipados con el 7 % | 11 | 3 |
-| Falsas alarmas con el 7 % | 21 | 0 |
-| Anticipados con la regla ingenua | 8 | 2 |
-| Error medio de los kg al recoger | 7,4 | 2,5 |
+| Horizonte (días hasta la siguiente ruta) | 2 o 3 | 7 |
+| Días de ruta evaluados | 9 | 3 |
+| Predicciones | 449 | 65 |
+| Error medio del nivel (puntos) | 6,26 | 5,32 |
+| Ídem, última lectura + subida media | 6,80 | 6,86 |
+| Llenados observados | 14 | 2 |
+| Anticipados con el 7 % | 14 | 2 |
+| Falsas alarmas con el 7 % | 18 | 0 |
+| Anticipados con la regla ingenua | 6 | 2 |
+| Error medio de los kg al recoger | 7,4 | 2,4 |

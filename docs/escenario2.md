@@ -111,32 +111,42 @@ contenedor y avisa de desborde si el contenedor se desbordó en más del 7 % de 
 | Falsas alarmas con el 7 % | 72 de 256 | 8 de 80 |
 | Anticipados / falsas alarmas, regla ingenua | 75 / 70 | 10 / 20 |
 | Brier (regla ingenua) | 0,046 (0,076) | 0,033 (0,043) |
-| Kg dentro del intervalo del 80 % | **81 %** | 77 % |
+| Recogidas con kg conocidos (pesadas o desbordadas) | 325 | 88 |
+| … dentro del intervalo del 80 % | 86 % | 80 % |
+| … ídem, sin contar las desbordadas | **82 %** | 77 % |
 
-Las probabilidades están bien calibradas: se esperaban 85 desbordes y hubo 81, y el intervalo del 80 %
-acierta el 81 % de las veces en textil. Con el 7 % se anticipan todos los desbordes, a cambio de más
-falsas alarmas. Es el precio de no ver el nivel.
+Las probabilidades están bien calibradas: se esperaban 85 desbordes y hubo 81. El intervalo es el del
+nivel recuperable, $\min(K, 100)$, que tiene una masa en 100: una recogida desbordada cae dentro si el
+límite superior llega a 100, y eso pasa en todas. Por eso la cobertura con las desbordadas (86 %) es
+algo mayor que el 80 % nominal; sin ellas, 82 %. Con el 7 % se anticipan todos los desbordes, a cambio
+de más falsas alarmas. Es el precio de no ver el nivel. En aceite hay solo 10 desbordes: el «10 de
+10» no garantiza que fuera de muestra se anticipen todos.
 
 ### Decisiones frente a lo que marcaron los sensores
 
 El mismo modelo (ajustado hasta el 31/08, sin reajustar) se aplicó en cada día de ruta con sensores: 24
-en textil (lunes, miércoles y viernes, siguiente ruta a 2 días) y 8 en aceite (lunes, a 7 días). Se
-toma cada contenedor que no se recogió hasta la siguiente ruta y se mira si alguna lectura llegó a 100.
-Los que sí se recogieron no se pueden comprobar, porque no se sabe qué habría pasado.
+en textil (lunes, miércoles y viernes; la siguiente ruta está a 2 días, o a 3 del viernes al lunes) y 8
+en aceite (lunes, a 7 días). Se toma cada contenedor que no se recogió hasta la siguiente ruta y se mira
+si alguna lectura llegó a 100. Los que sí se recogieron no se pueden comprobar, porque no se sabe qué
+habría pasado. Si no llegó ninguna lectura de 100 y falta la última, el caso no se puede evaluar y se
+deja fuera: que falte una lectura no significa que no se llenara. «Llegó a 100» es una lectura
+saturada, no un desborde confirmado.
 
 | | Textil | Aceite |
 |---|---:|---:|
-| Casos | 1.048 | 180 |
-| Error medio del nivel (puntos) | **7,4** | **4,7** |
-| Ídem, regla ingenua | 10,9 | 5,9 |
-| Llegaron a 100 | 100 | 8 |
-| Anticipados con el 7 % | **99 de 100** | **8 de 8** |
-| Falsas alarmas con el 7 % | 114 de 948 | 8 de 172 |
-| Ídem, regla ingenua | 88 anticipados / 358 falsas | 8 / 52 |
+| Casos | 969 | 175 |
+| No evaluables (falta la última lectura) | 19 | 5 |
+| Error medio del nivel (puntos) | **7,3** | **4,7** |
+| Ídem, regla ingenua | 10,8 | 5,9 |
+| Llegaron a 100 | 93 | 8 |
+| … ya estaban a 100 el día de ruta / se llenaron después | 49 / 44 | 2 / 6 |
+| Anticipados con el 7 % | **93 de 93** | **8 de 8** |
+| Falsas alarmas con el 7 % | 109 de 876 | 8 de 167 |
+| Ídem, regla ingenua | 85 anticipados / 334 falsas | 8 / 51 |
 
-Con sensores (paso 3), el error del nivel era de 5,5 y 5,7 puntos. Sin sensores se anticipan casi
-todos los llenados, pero salta una falsa alarma en el 12 % de los casos de textil, frente al 5 % con
-sensores. En aceite es un 5 % frente al 0 %.
+Estas cifras no se comparan directamente con la validación del escenario 1: allí el ajuste llega al
+31/10, se predice la lectura del final y no la del día de ruta, y los casos son otros. La comparación
+justa entre los dos escenarios, con la misma demanda para ambos, es la del paso 5.
 
 ## 4. Resultado del 23/11/2026
 
@@ -152,11 +162,16 @@ sensores. En aceite es un 5 % frente al 0 %.
 | **Desbordes nuevos esperados, según los sensores** | **1,09** | 0,03 |
 | Óptimo demostrado | sí | sí |
 
-**Frente al escenario 1.** El nivel estimado se desvía 6,1 puntos de media del filtrado con sensores en
-textil y 3,2 en aceite.
+**Frente a lo que marcaron los sensores ese día.** El nivel estimado sin sensores se desvía de la
+lectura real de las 06:00 **7,7 puntos** de media en textil (59 de 60 lecturas; tiende a quedarse 2,1
+puntos corto) y **4,3** en aceite (28 de 30; 1,2 puntos corto). Frente al nivel filtrado del escenario 1,
+6,1 y 3,2. Ninguna de las dos referencias es la verdad exacta: la lectura tiene ±4 puntos de error y
+se satura en 100, y el filtro es una estimación.
 
-- **Se le escapan** TEX-023, TEX-030 y TEX-025. Los sensores les dan un 65 %, un 24 % y un 11 % de
-  riesgo; el histórico los ve a ~60 %, porque han ido más rápido de lo normal.
+- **Se le escapan** TEX-023, TEX-030 y TEX-025. El histórico los ve a ~60 % y les da un 3 %, un 3 % y
+  un 6 % de riesgo, por debajo del 7 %. Los sensores marcaron 91, 87 y 75, y el escenario 1 les da un
+  65 %, un 24 % y un 11 %: han ido más rápido de lo normal estas semanas. El modelo cumple su regla;
+  lo que le falta es información. Es justo lo que aporta el sensor.
 - **Recoge de más** TEX-001, TEX-011, TEX-020, TEX-031, TEX-046 y ACE-029, para cubrirse de una
   incertidumbre mayor.
 - **Hace un tercer viaje solo para TEX-060**, el contenedor nuevo, con un 44 % de riesgo estimado. La

@@ -99,8 +99,11 @@
       "sin_desborde": 256,
       "brier": 0.04629612126118019,
       "brier_ingenuo": 0.0755944887424874,
-      "cobertura_80": 0.8114754098360656,
-      "cobertura_50": 0.5122950819672131,
+      "cobertura_casos": 325,
+      "cobertura_80": 0.8615384615384616,
+      "cobertura_50": 0.6153846153846154,
+      "cobertura_80_desbordados": 1.0,
+      "cobertura_80_resto": 0.8155737704918032,
       "log_predictiva_media": -2.878298374072417,
       "calibracion": [
         {
@@ -156,8 +159,11 @@
       "sin_desborde": 80,
       "brier": 0.033192846833795135,
       "brier_ingenuo": 0.042644701150243346,
-      "cobertura_80": 0.7692307692307693,
-      "cobertura_50": 0.4230769230769231,
+      "cobertura_casos": 88,
+      "cobertura_80": 0.7954545454545454,
+      "cobertura_50": 0.4772727272727273,
+      "cobertura_80_desbordados": 1.0,
+      "cobertura_80_resto": 0.7692307692307693,
       "log_predictiva_media": -2.652407873252838,
       "calibracion": [
         {
@@ -201,34 +207,47 @@
   },
   "comprobacion_sensores": {
     "ACE": {
-      "casos": 180,
+      "casos": 175,
+      "no_evaluables": 5,
       "dias_de_ruta": 8,
+      "horizonte_dias": [
+        7
+      ],
       "error_medio_nivel": 4.662012094932826,
       "error_medio_nivel_ingenuo": 5.9416120575371005,
+      "llenos_al_origen": 2,
+      "llenados_nuevos": 6,
       "desbordes": 8,
-      "desbordes_previstos": 8.543072213799244,
+      "desbordes_previstos": 8.539666325920455,
       "anticipados": 8,
       "falsas_alarmas": 8,
       "anticipados_ingenuo": 8,
-      "falsas_alarmas_ingenuo": 52,
-      "sin_desborde": 172,
-      "brier": 0.014133793923921058,
-      "brier_ingenuo": 0.07468247014453407
+      "falsas_alarmas_ingenuo": 51,
+      "sin_desborde": 167,
+      "brier": 0.014537550321334568,
+      "brier_ingenuo": 0.07435137841479138
     },
     "TEX": {
-      "casos": 1048,
+      "casos": 969,
+      "no_evaluables": 19,
       "dias_de_ruta": 24,
-      "error_medio_nivel": 7.4250832225245045,
-      "error_medio_nivel_ingenuo": 10.913470657636273,
-      "desbordes": 100,
-      "desbordes_previstos": 118.60185034123052,
-      "anticipados": 99,
-      "falsas_alarmas": 114,
-      "anticipados_ingenuo": 88,
-      "falsas_alarmas_ingenuo": 358,
-      "sin_desborde": 948,
-      "brier": 0.028124268308611672,
-      "brier_ingenuo": 0.0984501070871531
+      "horizonte_dias": [
+        2,
+        3
+      ],
+      "error_medio_nivel": 7.343026167996168,
+      "error_medio_nivel_ingenuo": 10.788985470284063,
+      "llenos_al_origen": 49,
+      "llenados_nuevos": 44,
+      "desbordes": 93,
+      "desbordes_previstos": 108.11490007682683,
+      "anticipados": 93,
+      "falsas_alarmas": 109,
+      "anticipados_ingenuo": 85,
+      "falsas_alarmas_ingenuo": 334,
+      "sin_desborde": 876,
+      "brier": 0.024603620876278525,
+      "brier_ingenuo": 0.09229425717892993
     }
   },
   "indicadores": {
@@ -239,10 +258,10 @@
       "hora_fin": "12:00",
       "horas": 4.0041600000000015,
       "kg_esperados": 2320.542987691996,
-      "kg_planificados": 2852.3,
+      "kg_planificados": 2848.007396999403,
       "carga_por_viaje_planificada": [
-        1274.9,
-        1357.4,
+        1272.4656655806823,
+        1355.5417314187207,
         220.0
       ],
       "coste_km": 16.84368,
@@ -281,9 +300,9 @@
       "hora_fin": "09:26",
       "horas": 1.4382133333333342,
       "kg_esperados": 466.6645887733574,
-      "kg_planificados": 523.9,
+      "kg_planificados": 522.8575263165598,
       "carga_por_viaje_planificada": [
-        523.9
+        522.8575263165598
       ],
       "coste_km": 5.55672,
       "coste_conductor": 30.20248000000002,
@@ -314,10 +333,10 @@
       "hora_fin": "12:00",
       "horas": 4.0041600000000015,
       "kg_esperados": 2359.095432578616,
-      "kg_planificados": 2852.3,
+      "kg_planificados": 2848.007396999403,
       "carga_por_viaje_planificada": [
-        1274.9,
-        1357.4,
+        1272.4656655806823,
+        1355.5417314187207,
         220.0
       ],
       "coste_km": 16.84368,
@@ -356,9 +375,9 @@
       "hora_fin": "09:26",
       "horas": 1.4382133333333342,
       "kg_esperados": 482.2935029845191,
-      "kg_planificados": 523.9,
+      "kg_planificados": 522.8575263165598,
       "carga_por_viaje_planificada": [
-        523.9
+        522.8575263165598
       ],
       "coste_km": 5.55672,
       "coste_conductor": 30.20248000000002,
@@ -416,6 +435,10 @@
   },
   "comparacion_escenario1": {
     "TEX": {
+      "lecturas_disponibles": 59,
+      "contenedores": 60,
+      "error_medio_nivel_vs_lectura": 7.670247849760479,
+      "sesgo_nivel_vs_lectura": -2.136252929149474,
       "error_medio_nivel_vs_sensores": 6.106457293875355,
       "sesgo_nivel_vs_sensores": -1.9727844829975127,
       "en_ambos": [
@@ -448,6 +471,10 @@
       }
     },
     "ACE": {
+      "lecturas_disponibles": 28,
+      "contenedores": 30,
+      "error_medio_nivel_vs_lectura": 4.289873791553694,
+      "sesgo_nivel_vs_lectura": -1.1887612639274276,
       "error_medio_nivel_vs_sensores": 3.1562571481425605,
       "sesgo_nivel_vs_sensores": -0.8516519399170526,
       "en_ambos": [

@@ -198,7 +198,8 @@ def informe(r: Escenario1) -> str:
                "| | Textil | Aceite |", "|---|---:|---:|"]
     v = r.validacion
     for titulo, f in [
-        ("Horizonte (días)", lambda x: str(x["horizonte_dias"])),
+        ("Horizonte (días hasta la siguiente ruta)", lambda x: " o ".join(map(str, x["horizonte_dias"]))),
+        ("Días de ruta evaluados", lambda x: str(x["dias_de_ruta"])),
         ("Predicciones", lambda x: str(x["predicciones"])),
         ("Error medio del nivel (puntos)", lambda x: _num(x["error_medio_puntos"], 2)),
         ("Ídem, última lectura + subida media", lambda x: _num(x["error_medio_puntos_ingenuo"], 2)),

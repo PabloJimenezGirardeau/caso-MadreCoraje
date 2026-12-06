@@ -30,9 +30,11 @@ def test_hoja_de_ruta(e2, tipo):
 
 
 @pytest.mark.parametrize("tipo", TIPOS)
-def test_curva_de_riesgo(e2, tipo):
+def test_curva_de_riesgo_en_estos_datos(e2, tipo):
     c = e2.curva[e2.curva["tipo"] == tipo].sort_values("riesgo_max")
-    # Aceptar más riesgo nunca obliga a recoger más ni a gastar más en ruta.
+    # Comprobación de estos datos, no una propiedad general: al relajar el riesgo solo está
+    # garantizado que no empeora el coste total del mismo objetivo; la ruta podría cambiar a
+    # otra más cara que evite más desbordes. Además, fuera del 7 % se usa la heurística.
     assert c["contenedores"].is_monotonic_decreasing
     assert c["coste_ruta"].diff().dropna().le(1e-6).all()
     plan = c[c["riesgo_max"] == e2.riesgo_max].iloc[0]
@@ -45,6 +47,10 @@ def test_comparacion_con_el_escenario1(e2, e1):
         a, b = set(e1.soluciones[tipo].visitados), set(e2.soluciones[tipo].visitados)
         assert set(c["solo_con_sensores"]) == a - b and set(c["solo_sin_sensores"]) == b - a
         assert c["error_medio_nivel_vs_sensores"] < 10
+        assert c["error_medio_nivel_vs_lectura"] < 10
+    # Lecturas que llegaron el 23/11 a las 06:00.
+    assert e2.comparacion["TEX"]["lecturas_disponibles"] == 59
+    assert e2.comparacion["ACE"]["lecturas_disponibles"] == 28
     # Sin sensores, el mismo nivel de servicio sale más caro una vez juzgado con los sensores.
     assert e2.indicadores_sensores["TEX"]["coste_total_esperado"] > e1.indicadores["TEX"]["coste_total_esperado"]
 
@@ -64,3 +70,16 @@ def test_tabla_de_contenedores(e2):
         assert col in t.columns
     recogidos = {i for s in e2.soluciones.values() for i in s.visitados}
     assert set(t.index[t["decision"].isin(["obligatorio", "opcional"])]) == recogidos
+
+
+def test_comprobacion_con_el_calendario_real(e2):
+    assert e2.sensores["TEX"]["horizonte_dias"] == [2, 3]
+    assert e2.sensores["ACE"]["horizonte_dias"] == [7]
+    for s in e2.sensores.values():
+        assert s["llenos_al_origen"] + s["llenados_nuevos"] == s["desbordes"]
+        assert s["no_evaluables"] >= 0
+
+
+def test_evitable_sin_truncar(e2):
+    est = e2.estimacion.estimaciones
+    assert (est["p_no"] - est["p_ya"] - est["p_si"]).min() >= -1e-9

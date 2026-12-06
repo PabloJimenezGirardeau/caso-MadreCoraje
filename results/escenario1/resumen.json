@@ -182,100 +182,103 @@
   },
   "validacion": {
     "TEX": {
-      "horizonte_dias": 2,
+      "horizonte_dias": [
+        2,
+        3
+      ],
+      "dias_de_ruta": 9,
+      "sigma": 3.978050241126956,
       "umbral": 0.07,
-      "llenas_anticipadas": 11,
-      "falsas_alarmas": 21,
-      "llenas_anticipadas_ingenuo": 8,
+      "llenas_anticipadas": 14,
+      "falsas_alarmas": 18,
+      "llenas_anticipadas_ingenuo": 6,
       "falsas_alarmas_ingenuo": 0,
-      "predicciones": 469,
-      "error_medio_puntos": 5.530119948484698,
-      "error_medio_puntos_ingenuo": 6.0293429532608585,
-      "casos_calibracion": 448,
-      "llenas_observadas": 11,
-      "llenas_previstas": 13.627467885312003,
-      "brier": 0.0076833936383899895,
-      "brier_ingenuo": 0.006696428571428571,
+      "predicciones": 449,
+      "error_medio_puntos": 6.255078823259737,
+      "error_medio_puntos_ingenuo": 6.8007227287839305,
+      "casos_calibracion": 429,
+      "llenas_observadas": 14,
+      "llenas_previstas": 14.986960173091934,
+      "brier": 0.007070171257593118,
+      "brier_ingenuo": 0.018648018648018648,
       "calibracion": [
         {
           "tramo": "(-0.01, 0.1]",
-          "casos": 419.0,
-          "prevista": 0.0027417608088064855,
+          "casos": 401.0,
+          "prevista": 0.003789880758586628,
           "observada": 0.0
         },
         {
           "tramo": "(0.1, 0.3]",
-          "casos": 12.0,
-          "prevista": 0.15957866038548107,
-          "observada": 0.08333333333333333
+          "casos": 11.0,
+          "prevista": 0.15651136897448445,
+          "observada": 0.09090909090909091
         },
         {
           "tramo": "(0.3, 0.5]",
-          "casos": 8.0,
-          "prevista": 0.4199839193265667,
-          "observada": 0.25
+          "casos": 5.0,
+          "prevista": 0.39611766656603675,
+          "observada": 0.4
         },
         {
           "tramo": "(0.5, 0.7]",
           "casos": 2.0,
-          "prevista": 0.6614951768603667,
+          "prevista": 0.6368584331283498,
           "observada": 1.0
         },
         {
           "tramo": "(0.7, 0.9]",
-          "casos": 4.0,
-          "prevista": 0.770961427071966,
-          "observada": 0.75
+          "casos": 7.0,
+          "prevista": 0.8020006646097552,
+          "observada": 0.8571428571428571
         },
         {
           "tramo": "(0.9, 1.0]",
           "casos": 3.0,
-          "prevista": 0.932339588391727,
+          "prevista": 0.9590943596080659,
           "observada": 1.0
         }
       ],
       "recogidas_comparadas": 64,
-      "error_medio_kg": 7.408396711460146,
-      "sesgo_kg": 5.496189654569173
+      "error_medio_kg": 7.398377889770174,
+      "sesgo_kg": 5.479632610056374
     },
     "ACE": {
-      "horizonte_dias": 7,
+      "horizonte_dias": [
+        7
+      ],
+      "dias_de_ruta": 3,
+      "sigma": 3.978050241126956,
       "umbral": 0.06999999999999999,
-      "llenas_anticipadas": 3,
+      "llenas_anticipadas": 2,
       "falsas_alarmas": 0,
       "llenas_anticipadas_ingenuo": 2,
       "falsas_alarmas_ingenuo": 0,
-      "predicciones": 154,
-      "error_medio_puntos": 5.654147413743358,
-      "error_medio_puntos_ingenuo": 6.685458040935132,
-      "casos_calibracion": 145,
-      "llenas_observadas": 4,
-      "llenas_previstas": 2.018902117467219,
-      "brier": 0.012682121408683583,
-      "brier_ingenuo": 0.013793103448275862,
+      "predicciones": 65,
+      "error_medio_puntos": 5.322339985324328,
+      "error_medio_puntos_ingenuo": 6.859105005862382,
+      "casos_calibracion": 62,
+      "llenas_observadas": 2,
+      "llenas_previstas": 1.9399727512209397,
+      "brier": 0.0001608304221025541,
+      "brier_ingenuo": 0.0,
       "calibracion": [
         {
           "tramo": "(-0.01, 0.1]",
-          "casos": 143.0,
-          "prevista": 0.0009195654343608885,
-          "observada": 0.013986013986013986
-        },
-        {
-          "tramo": "(0.7, 0.9]",
-          "casos": 1.0,
-          "prevista": 0.8874045950513383,
-          "observada": 1.0
+          "casos": 60.0,
+          "prevista": 0.0006083644099041792,
+          "observada": 0.0
         },
         {
           "tramo": "(0.9, 1.0]",
-          "casos": 1.0,
-          "prevista": 0.9999996653022736,
+          "casos": 2.0,
+          "prevista": 0.9517354433133445,
           "observada": 1.0
         }
       ],
       "recogidas_comparadas": 19,
-      "error_medio_kg": 2.4626825920120807,
-      "sesgo_kg": -1.1151549434724288
+      "error_medio_kg": 2.427880650737905,
+      "sesgo_kg": -1.0871662122378651
     }
   }
 }
