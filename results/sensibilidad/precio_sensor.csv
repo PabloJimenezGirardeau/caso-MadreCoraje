@@ -1,0 +1,11 @@
+politica,tipo,sensores,ahorro_por_sensor_anio,coste_anual_sensor,instalacion_que_iguala,cuota_mes_que_iguala_con_165
+con sensores,ACE,30,1.4786,54.6,-100.6068,-2.6268
+con sensores,TEX,60,31.337,54.6,48.6852,-0.1386
+sensores en el 10 %,ACE,3,-14.3348,54.6,-179.6738,-3.9446
+sensores en el 10 %,TEX,6,70.0478,54.6,242.2392,3.0873
+sensores en el 25 %,ACE,8,-4.3703,54.6,-129.8513,-3.1142
+sensores en el 25 %,TEX,15,48.0282,54.6,132.1411,1.2524
+sensores en el 50 %,ACE,15,-0.1387,54.6,-108.6935,-2.7616
+sensores en el 50 %,TEX,30,39.0433,54.6,87.2164,0.5036
+sensores en el 75 %,ACE,23,-0.0331,54.6,-108.1654,-2.7528
+sensores en el 75 %,TEX,45,35.6292,54.6,70.1462,0.2191

@@ -21,7 +21,7 @@ acerca a los parecidos.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 import pandas as pd
@@ -436,6 +436,26 @@ def grupos_ubicacion(contenedores: pd.DataFrame, tipo: str, minimo: int) -> dict
     c = contenedores[contenedores["tipo"] == tipo]
     tam = c["ubicacion"].value_counts()
     return {i: (u if tam[u] >= minimo else "otros") for i, u in c["ubicacion"].items()}
+
+
+def con_parametros(m: Modelo, obs: Observaciones, factor_a: float = 1.0, factor_b: float = 1.0) -> Modelo:
+    """Copia del modelo con a y b multiplicados (sensibilidad) y la posterior de cada contenedor
+    recalculada con ellos. El resto de parámetros, como se estimaron."""
+    G = len(m.grupos)
+    theta = m.theta.copy()
+    theta[G + 1] += math.log(factor_a)
+    theta[G + 2] += math.log(factor_b)
+    nuevo = replace(m, theta=theta, pesos={}, n_obs=dict(m.n_obs))
+    con_obs, inicios = np.unique(obs.id, return_index=True)
+    orden = np.argsort(inicios)
+    con_obs, inicios = con_obs[orden], inicios[orden]
+    post = np.add.reduceat(nuevo.matriz(obs), inicios, axis=0) + nuevo.log_previa(con_obs)
+    post = np.exp(post - post.max(axis=1, keepdims=True))
+    nuevo.pesos = {i: w / w.sum() for i, w in zip(con_obs, post)}
+    previa = np.exp(nuevo.log_previa(m.ids))
+    for j, i in enumerate(m.ids):
+        nuevo.pesos.setdefault(i, previa[j])
+    return nuevo
 
 
 def ajustar(obs: Observaciones, contenedores: pd.DataFrame, tipo: str, esp: Especificacion,

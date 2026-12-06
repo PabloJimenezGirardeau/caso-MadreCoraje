@@ -1,0 +1,13 @@
+parametro,tipo,base,minimo,valor_minimo,maximo,valor_maximo,rango,cambia_la_decision,valores_que_la_cambian
+coste_desborde_factor,TEX,1265.4233,-57.8211,5.0,1517.9233,0.5,1575.7444,True,[5.0]
+riesgo_max,TEX,1265.4233,513.4667,0.15,1394.6381,0.03,881.1714,False,[]
+sigma_sensor,TEX,1265.4233,1130.6257,2.0,1592.2328,8.0,461.6071,False,[]
+duracion_rachas_dias,TEX,1265.4233,1136.9106,15.0,1384.2764,30.0,247.3658,False,[]
+fin_de_semana,TEX,1265.4233,1236.0904,1.5,1313.8738,1.0,77.7834,False,[]
+lecturas_perdidas,TEX,1265.4233,1333.8268,0.1,1333.8268,0.1,0.0,False,[]
+sigma_sensor,ACE,1572.0305,1513.5506,2.0,1630.0002,8.0,116.4496,False,[]
+coste_desborde_factor,ACE,1572.0305,1520.543,2.0,1616.6894,5.0,96.1464,False,[]
+riesgo_max,ACE,1572.0305,1504.4818,0.05,1588.5671,0.15,84.0854,False,[]
+fin_de_semana,ACE,1572.0305,1545.331,1.0,1580.3037,1.5,34.9727,False,[]
+duracion_rachas_dias,ACE,1572.0305,1569.6481,30.0,1580.5327,15.0,10.8846,False,[]
+lecturas_perdidas,ACE,1572.0305,1558.029,0.1,1558.029,0.1,0.0,False,[]

@@ -79,3 +79,16 @@ replicas = 10                    # réplicas con que se comparan las políticas
 replicas_piloto = 3              # réplicas aparte para ordenar qué contenedores sensorizar primero
 fracciones_sensorizadas = [0.1, 0.25, 0.5, 0.75]   # sensores en esa fracción de cada residuo
 procesos = 0                     # 0 = todos los núcleos
+
+[sensibilidad]
+# Paso 6 (ver docs/sensibilidad.md). Cada lista son los valores que se prueban; el resto, en su base.
+replicas = 6                                  # réplicas por variante (las primeras de la simulación anual)
+coste_desborde_factor = [0.5, 2.0, 3.3333333333, 5.0]   # × el coste del desborde (textil: 15, 60, 100, 150 €)
+duracion_rachas_dias = [15.0, 30.0, 120.0]
+fin_de_semana = [1.0, 1.5]                    # entrega del fin de semana / laborable (1 = sin efecto)
+sigma_sensor = [2.0, 8.0]                     # error del sensor, en puntos
+lecturas_perdidas = [0.10]
+riesgo_max = [0.03, 0.05, 0.10, 0.15]
+correlacion = [0.1, 0.2]                      # entre contenedores, para la carga del 23/11
+factor_a_b = [0.5, 2.0]                       # × a y × b del modelo sin sensores, para la ruta del 23/11
+precio_instalacion_eur = [50.0, 100.0, 165.0, 200.0]

@@ -1,0 +1,41 @@
+politica,tipo,instalacion_eur,dif_vs_sin
+con sensores,ACE,50.0,903.6408
+con sensores,ACE,100.0,1203.6408
+con sensores,ACE,165.0,1593.6408
+con sensores,ACE,200.0,1803.6408
+con sensores,TEX,50.0,15.7774
+con sensores,TEX,100.0,615.7774
+con sensores,TEX,165.0,1395.7774
+con sensores,TEX,200.0,1815.7774
+sensores en el 10 %,ACE,50.0,137.8043
+sensores en el 10 %,ACE,100.0,167.8043
+sensores en el 10 %,ACE,165.0,206.8043
+sensores en el 10 %,ACE,200.0,227.8043
+sensores en el 10 %,TEX,50.0,-230.6871
+sensores en el 10 %,TEX,100.0,-170.6871
+sensores en el 10 %,TEX,165.0,-92.6871
+sensores en el 10 %,TEX,200.0,-50.6871
+sensores en el 25 %,ACE,50.0,287.7621
+sensores en el 25 %,ACE,100.0,367.7621
+sensores en el 25 %,ACE,165.0,471.7621
+sensores en el 25 %,ACE,200.0,527.7621
+sensores en el 25 %,TEX,50.0,-246.4232
+sensores en el 25 %,TEX,100.0,-96.4232
+sensores en el 25 %,TEX,165.0,98.5768
+sensores en el 25 %,TEX,200.0,203.5768
+sensores en el 50 %,ACE,50.0,476.0805
+sensores en el 50 %,ACE,100.0,626.0805
+sensores en el 50 %,ACE,165.0,821.0805
+sensores en el 50 %,ACE,200.0,926.0805
+sensores en el 50 %,TEX,50.0,-223.2984
+sensores en el 50 %,TEX,100.0,76.7016
+sensores en el 50 %,TEX,165.0,466.7016
+sensores en el 50 %,TEX,200.0,676.7016
+sensores en el 75 %,ACE,50.0,727.561
+sensores en el 75 %,ACE,100.0,957.561
+sensores en el 75 %,ACE,165.0,1256.561
+sensores en el 75 %,ACE,200.0,1417.561
+sensores en el 75 %,TEX,50.0,-181.3159
+sensores en el 75 %,TEX,100.0,268.6841
+sensores en el 75 %,TEX,165.0,853.6841
+sensores en el 75 %,TEX,200.0,1168.6841

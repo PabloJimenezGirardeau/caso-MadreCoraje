@@ -1,6 +1,8 @@
 """Punto de entrada único del proyecto.
 
-    python run.py            instala lo necesario, calcula y guarda los resultados
+    python run.py            instala lo necesario, calcula y guarda los resultados (~16 min)
+    python run.py --rapido   lo mismo, pero reutiliza las simulaciones guardadas del análisis de
+                             sensibilidad si se hicieron con la misma configuración (~6 min)
     python run.py --tests    instala lo necesario y pasa las pruebas
 
 La primera vez crea un entorno propio en .venv e instala requirements.txt; las
@@ -51,13 +53,15 @@ def main() -> int:
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     parser.add_argument("--tests", action="store_true", help="pasa las pruebas automáticas")
+    parser.add_argument("--rapido", action="store_true",
+                        help="reutiliza las simulaciones guardadas del análisis de sensibilidad")
     opciones = parser.parse_args()
 
     python = preparar_entorno()
     if opciones.tests:
         orden = [str(python), "-m", "pytest", "-q"]
     else:
-        orden = [str(python), "-X", "utf8", str(RAIZ / "src" / "main.py")]
+        orden = [str(python), "-X", "utf8", str(RAIZ / "src" / "main.py")] + (["--rapido"] if opciones.rapido else [])
     return subprocess.run(orden, cwd=RAIZ).returncode
 
 

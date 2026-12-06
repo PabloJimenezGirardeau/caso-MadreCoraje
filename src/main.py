@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from madre_coraje import diagnostico, escenario1, escenario2, simulacion
+import sys
+
+from madre_coraje import diagnostico, escenario1, escenario2, sensibilidad, simulacion
 from madre_coraje.config import RAIZ, cargar_config
 from madre_coraje.datos import cargar_datos
 from madre_coraje.rutas import validacion_motor
@@ -11,6 +13,7 @@ RESULTADOS = RAIZ / "results"
 
 
 def main() -> None:
+    rapido = "--rapido" in sys.argv[1:]
     cfg = cargar_config()
     datos = cargar_datos(cfg)
 
@@ -39,6 +42,12 @@ def main() -> None:
                               e2.estimacion.estimaciones)
     simulacion.guardar(sim, RESULTADOS / "simulacion")
     print(simulacion.informe(sim))
+
+    print("\nPaso 6. Análisis de sensibilidad\n", flush=True)
+    carpeta = RESULTADOS / "sensibilidad"
+    sens = sensibilidad.ejecutar(datos, cfg, sim, e1, e2, carpeta, reutilizar=rapido)
+    sensibilidad.guardar(sens, cfg, carpeta)
+    print(sensibilidad.informe(sens, cfg))
 
     print(f"\nResultados guardados en {RESULTADOS.relative_to(RAIZ).as_posix()}/")
 

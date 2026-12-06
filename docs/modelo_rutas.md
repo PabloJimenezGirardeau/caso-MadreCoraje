@@ -87,6 +87,9 @@ lleno (220 o 130 kg), así que se exige con una probabilidad: $P(\sum_{i \in v} 
 **Independencia.** La suma se calcula con los contenedores independientes. Se ha comprobado con los
 datos: la correlación entre contenedores del mismo día es −0,03 y −0,05 en los residuos de las
 recogidas del histórico (textil y aceite) y 0,007 y 0,024 en las subidas diarias de los sensores.
+Que la correlación medida sea ≈ 0 no demuestra independencia (podría haber un factor común en los
+extremos). En la sensibilidad (paso 6) se prueba una correlación de 0,1 y 0,2 con trayectorias
+conjuntas: los planes del 23/11 siguen cumpliendo el 5 % (como mucho, 3,5 %).
 
 **Restricción lineal.** Con la aproximación normal de la suma, un viaje cabe si
 $\sum \mu_i + z_\alpha\sqrt{\sum \sigma_i^2} \le Q$, con $z_{5\%} = 1{,}645$. La raíz no es lineal,

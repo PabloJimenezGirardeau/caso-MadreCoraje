@@ -94,13 +94,18 @@ class Equivalencia:
     z: float
     c: float               # desviación típica de un viaje lleno (punto de tangencia)
     carga_util: float      # Q real
-    carga_util_eq: float   # Q − z·c/2
+    carga_util_eq: float   # Q − z·√(1−ρ)·c/2
+    rho: float = 0.0       # correlación supuesta entre contenedores (sensibilidad; base 0)
 
     def peso(self, media: float, desv: float) -> float:
-        return media + self.z * desv**2 / (2.0 * self.c)
+        """Con correlación ρ: Var(Σ) = (1−ρ)Σσ² + ρ(Σσ)², y √(x+y) ≤ √x + √y da
+        z·√Var ≤ z·√(1−ρ)·√(Σσ²) + z·√ρ·Σσ: el primer término con la tangente, el segundo ya es lineal."""
+        r = self.rho
+        return media + self.z * (math.sqrt(1.0 - r) * desv**2 / (2.0 * self.c) + math.sqrt(r) * desv)
 
 
-def equivalencia(medias: np.ndarray, desvs: np.ndarray, carga_util: float, alfa: float) -> Equivalencia:
+def equivalencia(medias: np.ndarray, desvs: np.ndarray, carga_util: float, alfa: float,
+                 rho: float = 0.0) -> Equivalencia:
     """c: desviación típica de un viaje lleno con los contenedores más cargados (los que se recogen)."""
     if not 0.0 < alfa < 0.5:
         raise ValueError(f"el riesgo de carga por viaje debe estar entre 0 y 0,5 (es {alfa})")
@@ -109,11 +114,13 @@ def equivalencia(medias: np.ndarray, desvs: np.ndarray, carga_util: float, alfa:
     m, d = np.asarray(medias, float)[orden], np.asarray(desvs, float)[orden]
     n = min(len(m), int(np.searchsorted(np.cumsum(m), carga_util)) + 1)
     c = max(math.sqrt(float((d[:n] ** 2).sum())), 1e-6)
-    eq = carga_util - z * c / 2.0
+    if not 0.0 <= rho < 1.0:
+        raise ValueError(f"la correlación debe estar en [0, 1) (es {rho})")
+    eq = carga_util - z * math.sqrt(1.0 - rho) * c / 2.0
     if eq <= 0:
         raise ValueError(f"carga útil equivalente no positiva ({eq:.1f} kg): la incertidumbre de un viaje "
                          f"lleno (c = {c:.1f} kg) es demasiado grande para la carga útil")
-    return Equivalencia(alfa, z, c, carga_util, eq)
+    return Equivalencia(alfa, z, c, carga_util, eq, rho)
 
 
 @dataclass
@@ -151,19 +158,41 @@ class ResultadoCarga:
         }
 
 
+def simular_suma_correlada(pmfs: list[np.ndarray], capacidad: float, rho: float, n: int = 40_000,
+                           semilla: int = 0) -> np.ndarray:
+    """Kg de un viaje con los contenedores correlacionados: cópula gaussiana con correlación ρ entre
+    las normales latentes (un factor común, p. ej. un día de mucha entrega en toda la ciudad) y la
+    distribución de cada contenedor como marginal."""
+    rng = np.random.default_rng(semilla)
+    comun = rng.standard_normal(n)
+    total = np.zeros(n)
+    phi = np.frompyfunc(lambda z: 0.5 * (1.0 + math.erf(z / math.sqrt(2.0))), 1, 1)
+    for p in pmfs:
+        z = math.sqrt(rho) * comun + math.sqrt(1.0 - rho) * rng.standard_normal(n)
+        u = phi(z).astype(float)
+        nivel = np.minimum(np.searchsorted(np.cumsum(p), u), 100)
+        total += nivel / 100.0 * capacidad
+    return total
+
+
 def comprobar(s: Solucion, distribucion: Distribucion, capacidad: float, carga_util: float,
-              alfa: float) -> tuple[list[CargaViaje], dict[str, float]]:
+              alfa: float, rho: float = 0.0) -> tuple[list[CargaViaje], dict[str, float]]:
+    """Con ρ = 0, convolución; con ρ > 0, trayectorias conjuntas (cópula gaussiana)."""
     viajes, kg_llegada = [], {}
     for k in range(1, len(s.viajes) + 1):
         paradas = [x for x in s.plan.paradas if x.viaje == k]
         pmfs = [validar_pmf(distribucion(x.id, x.llegada), x.id) for x in paradas]
         for x, p in zip(paradas, pmfs):
             kg_llegada[x.id] = momentos(p, capacidad)[0]
+        if rho > 0 and pmfs:
+            kg = simular_suma_correlada(pmfs, capacidad, rho, semilla=k)
+            p95, pex = float(np.quantile(kg, 1.0 - alfa)), float((kg > carga_util + 1e-9).mean())
+        else:
+            p95 = cuantil_carga(pmfs, capacidad, 1.0 - alfa) if alfa > 0 else float("nan")
+            pex = prob_exceso(pmfs, capacidad, carga_util)
         viajes.append(CargaViaje(
             viaje=k, contenedores=[x.id for x in paradas],
-            kg_esperados=sum(kg_llegada[x.id] for x in paradas),
-            kg_p95=cuantil_carga(pmfs, capacidad, 1.0 - alfa) if alfa > 0 else float("nan"),
-            prob_exceso=prob_exceso(pmfs, capacidad, carga_util),
+            kg_esperados=sum(kg_llegada[x.id] for x in paradas), kg_p95=p95, prob_exceso=pex,
         ))
     return viajes, kg_llegada
 
@@ -186,7 +215,7 @@ def _admisible(s: Solucion, viajes: list[CargaViaje], alfa: float) -> bool:
 
 def resolver(p: Problema, resolutor: Callable[[Problema], Solucion], distribucion: Distribucion,
              capacidad: float, carga_util: float, alfa: float,
-             max_iteraciones: int = MAX_ITERACIONES) -> ResultadoCarga:
+             max_iteraciones: int = MAX_ITERACIONES, rho: float = 0.0) -> ResultadoCarga:
     """Resuelve con la carga equivalente y comprueba cada viaje con la convolución a la hora real
     de llegada. Si algún viaje pasa de α, baja la carga útil equivalente lo que le sobra al peor
     viaje (en su percentil 1 − α) y vuelve a resolver.
@@ -199,7 +228,7 @@ def resolver(p: Problema, resolutor: Callable[[Problema], Solucion], distribucio
     peor = None
     for it in range(1, max_iteraciones + 1):
         s = resolutor(p)
-        viajes, kg_llegada = comprobar(s, distribucion, capacidad, carga_util, alfa)
+        viajes, kg_llegada = comprobar(s, distribucion, capacidad, carga_util, alfa, rho)
         if _admisible(s, viajes, alfa):
             return ResultadoCarga(s, p, viajes, kg_llegada, it, carga_util, alfa=alfa)
         if s.fallos:
@@ -215,7 +244,7 @@ def resolver(p: Problema, resolutor: Callable[[Problema], Solucion], distribucio
               f"{peor.prob_exceso:.3f} > {alfa}")
     pr = respaldo_fisico(p, capacidad, carga_util)
     s = resolutor(pr)
-    viajes, kg_llegada = comprobar(s, distribucion, capacidad, carga_util, alfa)
+    viajes, kg_llegada = comprobar(s, distribucion, capacidad, carga_util, alfa, rho)
     if not _admisible(s, viajes, alfa):
         raise SinRutaAdmisible(f"{motivo}; el respaldo físico tampoco es admisible: {s.fallos}")
     avisos = [f"Respaldo físico (cada contenedor lleno y la carga útil real): {motivo}."]

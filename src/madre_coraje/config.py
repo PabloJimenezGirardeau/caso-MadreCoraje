@@ -104,6 +104,20 @@ class Simulacion:
 
 
 @dataclass(frozen=True)
+class Sensibilidad:
+    replicas: int
+    coste_desborde_factor: tuple[float, ...]
+    duracion_rachas_dias: tuple[float, ...]
+    fin_de_semana: tuple[float, ...]
+    sigma_sensor: tuple[float, ...]
+    lecturas_perdidas: tuple[float, ...]
+    riesgo_max: tuple[float, ...]
+    correlacion: tuple[float, ...]
+    factor_a_b: tuple[float, ...]
+    precio_instalacion_eur: tuple[float, ...]
+
+
+@dataclass(frozen=True)
 class Config:
     anio_diagnostico: int
     fecha_plan: str
@@ -114,6 +128,7 @@ class Config:
     escenario1: Escenario1
     escenario2: Escenario2
     simulacion: Simulacion
+    sensibilidad: Sensibilidad
 
 
 def a_minutos(hora: str) -> int:
@@ -155,4 +170,6 @@ def cargar_config(ruta: Path = RUTA_CONFIG) -> Config:
                                  "riesgos_curva": tuple(toml["escenario2"]["riesgos_curva"])}),
         simulacion=Simulacion(**{**toml["simulacion"],
                                  "fracciones_sensorizadas": tuple(toml["simulacion"]["fracciones_sensorizadas"])}),
+        sensibilidad=Sensibilidad(**{k: tuple(v) if isinstance(v, list) else v
+                                     for k, v in toml["sensibilidad"].items()}),
     )

@@ -38,13 +38,13 @@ class Escenario1:
 
 
 def crear_problema(est: pd.DataFrame, datos: Datos, residuo: Residuo, cfg: Config,
-                   riesgo_max: float) -> Problema:
+                   riesgo_max: float, rho: float = 0.0) -> Problema:
     """Problema del día. La carga entra con los pesos equivalentes de `carga`: así cada viaje
     cumple P(kg > carga útil) ≤ riesgo_carga_viaje (con la aproximación normal de la suma)."""
     cont = datos.contenedores
     e = est[est["tipo"] == residuo.tipo]
     eq = carga.equivalencia(e["kg_esperado"], e["kg_desv"], residuo.carga_util_kg,
-                            cfg.planificacion.riesgo_carga_viaje)
+                            cfg.planificacion.riesgo_carga_viaje, rho)
     candidatos = tuple(
         Candidato(
             id=i, kg=eq.peso(float(x.kg_esperado), float(x.kg_desv)), prob=float(x.p_evitable),
@@ -58,10 +58,10 @@ def crear_problema(est: pd.DataFrame, datos: Datos, residuo: Residuo, cfg: Confi
 
 
 def resolver(p: Problema, residuo: Residuo, cfg: Config, distribucion: carga.Distribucion,
-             resolutor=resolver_exacto) -> carga.ResultadoCarga:
+             resolutor=resolver_exacto, rho: float = 0.0) -> carga.ResultadoCarga:
     """Ruta del día con la carga de cada viaje comprobada a la hora real de llegada."""
     return carga.resolver(p, resolutor, distribucion, residuo.capacidad_contenedor_kg,
-                          residuo.carga_util_kg, cfg.planificacion.riesgo_carga_viaje)
+                          residuo.carga_util_kg, cfg.planificacion.riesgo_carga_viaje, rho=rho)
 
 
 def distribucion_sensores(sens: sensores.ResultadoSensores, tipo: str, cfg: Config) -> carga.Distribucion:

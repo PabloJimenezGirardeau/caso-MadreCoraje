@@ -139,3 +139,28 @@ def test_distribuciones_validas_y_sin_depender_del_orden(e1, e2, cfg):
         assert np.array_equal(x1, y1) and np.array_equal(x2, y2) and np.array_equal(x1, x2)
         for i in ("TEX-001", "TEX-023", "TEX-060"):
             carga.validar_pmf(a(i, 700.0), i)
+
+
+def test_pesos_con_correlacion_son_condicion_suficiente():
+    """Con correlación ρ, si Σ w_i ≤ Q_eq, entonces μ + z·√((1−ρ)Σσ² + ρ(Σσ)²) ≤ Q."""
+    rng = np.random.default_rng(5)
+    medias, desvs = rng.uniform(80, 200, 40), rng.uniform(5, 45, 40)
+    for rho in (0.1, 0.3):
+        eq = carga.equivalencia(medias, desvs, 1400.0, 0.05, rho)
+        for _ in range(2000):
+            v = rng.choice(40, size=rng.integers(2, 10), replace=False)
+            if sum(eq.peso(medias[i], desvs[i]) for i in v) <= eq.carga_util_eq:
+                var = (1 - rho) * (desvs[v] ** 2).sum() + rho * desvs[v].sum() ** 2
+                assert medias[v].sum() + eq.z * math.sqrt(var) <= 1400.0 + 1e-9
+    with pytest.raises(ValueError):
+        carga.equivalencia(medias, desvs, 1400.0, 0.05, 1.0)
+
+
+def test_copula_sin_correlacion_coincide_con_la_convolucion():
+    rng = np.random.default_rng(6)
+    pmfs = [_pmf_aleatoria(rng, m)[0] for m in (70, 85, 60, 90, 75, 80, 65)]
+    exacta = carga.prob_exceso(pmfs, 220.0, 1200.0)
+    simulada = (carga.simular_suma_correlada(pmfs, 220.0, 0.0, n=100_000) > 1200.0).mean()
+    assert simulada == pytest.approx(exacta, abs=0.01)
+    # Con correlación positiva la cola crece.
+    assert (carga.simular_suma_correlada(pmfs, 220.0, 0.3, n=100_000) > 1200.0).mean() > simulada + 0.01

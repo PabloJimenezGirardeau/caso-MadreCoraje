@@ -6,7 +6,7 @@ import json
 import math
 import os
 from concurrent.futures import ProcessPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import numpy as np
@@ -67,10 +67,42 @@ def _nivel_inicial(m: mundo.Mundo, ajustes: dict, rng: np.random.Generator) -> n
     return np.maximum(n0, 0.0)
 
 
-def _replica(tarea: tuple[int, str, frozenset]) -> list[dict]:
-    """Un año de una política en el mundo de la réplica `semilla`."""
-    semilla, nombre, con_sensor = tarea
-    ctx = _CTX
+Variante = tuple[tuple[str, float], ...]    # cambios sobre la base, p. ej. (("sigma", 2.0),)
+
+
+def factores_fin_de_semana(cociente: float) -> np.ndarray:
+    """Factores de día de la semana con media 1 y fin de semana = `cociente` × laborable."""
+    f = np.where(np.arange(7) >= 5, cociente, 1.0)
+    return f / f.mean()
+
+
+def aplicar(ctx: Contexto, variante: Variante) -> Contexto:
+    """El contexto con los cambios de una variante del análisis de sensibilidad (paso 6)."""
+    cfg, dias, sigma = ctx.cfg, ctx.dias_semana, ctx.sigma
+    for clave, valor in variante:
+        if clave == "coste_desborde_factor":
+            cfg = replace(cfg, residuos={t: replace(r, coste_desborde_eur=r.coste_desborde_eur * valor)
+                                         for t, r in cfg.residuos.items()})
+        elif clave == "duracion_rachas_dias":
+            cfg = replace(cfg, simulacion=replace(cfg.simulacion, duracion_rachas_dias=valor))
+        elif clave == "fin_de_semana":          # solo el mundo: las políticas siguen con lo que midieron
+            dias = {t: factores_fin_de_semana(valor) for t in dias}
+        elif clave == "sigma_sensor":           # el sensor y el filtro que lo interpreta
+            sigma = valor
+        elif clave == "lecturas_perdidas":
+            cfg = replace(cfg, sensor=replace(cfg.sensor, lecturas_perdidas=valor))
+        elif clave == "riesgo_max":
+            cfg = replace(cfg, escenario1=replace(cfg.escenario1, riesgo_max=valor))
+        else:
+            raise KeyError(f"variante desconocida: {clave}")
+    return replace(ctx, cfg=cfg, dias_semana=dias, sigma=sigma)
+
+
+def _replica(tarea: tuple) -> list[dict]:
+    """Un año de una política en el mundo de la réplica `semilla` (con una variante, si la hay)."""
+    semilla, nombre, con_sensor = tarea[:3]
+    variante = tarea[3] if len(tarea) > 3 else ()
+    ctx = aplicar(_CTX, variante) if variante else _CTX
     cfg, sc = ctx.cfg, ctx.cfg.simulacion
     inicio = pd.Timestamp(cfg.fecha_plan)
     fin = inicio + pd.Timedelta(days=sc.dias - 1)
@@ -87,7 +119,7 @@ def _replica(tarea: tuple[int, str, frozenset]) -> list[dict]:
     for tipo, c in cuentas.items():
         ids = [i for i, t in zip(m.ids, m.tipo) if t == tipo]
         filas.append({"replica": semilla, "politica": nombre, "tipo": tipo,
-                      "sensores": sum(i in con_sensor for i in ids), **c.__dict__})
+                      "sensores": sum(i in con_sensor for i in ids), "variante": variante, **c.__dict__})
     return filas
 
 
@@ -187,6 +219,15 @@ def simular_anio(ctx: Contexto) -> tuple:
     return orden, valor, anual, res, decidir(res, cfg)
 
 
+def contexto(datos: Datos, cfg: Config, modelos: dict[str, Modelo], sensores_dia: sensores.ResultadoSensores,
+             estimaciones_historico: pd.DataFrame, dias: dict[str, np.ndarray] | None = None) -> Contexto:
+    if dias is None:
+        dias = sensores.estimar_dias_semana(sensores.construir_series(datos))
+    return Contexto(datos, cfg, modelos, estimaciones_historico["ultimo_dia"].astype(float).to_dict(),
+                    sensores_dia.ajustes, sensores_dia.sigma, dias,
+                    {t: (m.bandas.t1, m.bandas.t2) for t, m in modelos.items()})
+
+
 def ejecutar(datos: Datos, cfg: Config, modelos: dict[str, Modelo], diagnostico: dict[str, dict],
              sensores_dia: sensores.ResultadoSensores, estimaciones_historico: pd.DataFrame,
              anio: bool = True) -> Simulacion:
@@ -203,9 +244,7 @@ def ejecutar(datos: Datos, cfg: Config, modelos: dict[str, Modelo], diagnostico:
                                     sc.duracion_rachas_dias)
     r = Simulacion(dias, c25, csen)
     if anio:
-        ctx = Contexto(datos, cfg, modelos, estimaciones_historico["ultimo_dia"].astype(float).to_dict(),
-                       sensores_dia.ajustes, sensores_dia.sigma, dias,
-                       {t: (m.bandas.t1, m.bandas.t2) for t, m in modelos.items()})
+        ctx = contexto(datos, cfg, modelos, sensores_dia, estimaciones_historico, dias)
         r.orden_sensores, r.valor_piloto, r.anual, r.resumen, r.decision = simular_anio(ctx)
     return r
 
@@ -297,7 +336,7 @@ def guardar(r: Simulacion, carpeta: Path) -> None:
     r.comprobacion_sensores.round(4).to_csv(carpeta / "comprobacion_sensores.csv", index=False, lineterminator="\n")
     if r.resumen is None:
         return
-    planas = [c for c in r.anual.columns if not c.endswith("_por_contenedor")]
+    planas = [c for c in r.anual.columns if not c.endswith("_por_contenedor") and c != "variante"]
     r.anual[planas].round(4).to_csv(carpeta / "anual_por_replica.csv", index=False, lineterminator="\n")
     r.resumen.round(4).to_csv(carpeta / "resumen_politicas.csv", index=False, lineterminator="\n")
     r.valor_piloto.round(4).to_csv(carpeta / "valor_sensor_por_contenedor.csv", index=False, lineterminator="\n")

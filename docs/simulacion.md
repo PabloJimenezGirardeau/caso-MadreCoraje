@@ -79,7 +79,7 @@ En textil cuadra el ritmo y el efecto del fin de semana. La dispersión simulada
 el mundo simulado es, si acaso, algo más variable que el real, lo que no favorece a ninguna política
 en particular. En aceite la subida diaria (2 puntos) es mucho menor que el error del sensor, y el
 reparto entre laborables y fin de semana no se distingue: las lecturas dan menos el fin de semana y
-el factor estimado da más. Es un dato débil; entra en la sensibilidad.
+el factor estimado da más. Es un dato débil; en la sensibilidad (paso 6) no cambia la decisión.
 
 ## 4. Las políticas
 
@@ -194,9 +194,9 @@ duración de las rachas y del coste del desborde, es lo que estudia el paso 6.
 - El mundo simulado sale del mismo modelo que usa la política sin sensores, lo que podría
   favorecerla. Lo compensan dos cosas: la política parte del modelo ajustado y no de la verdad (los
   ritmos del mundo se sortean de la distribución a posteriori, y la política tiene que aprenderlos),
-  y el mundo incluye rachas y días de la semana que el modelo del paso 4 no tiene. Aun así, la duración
-  de las rachas es la pieza que más favorece a los sensores y no se puede medir con el histórico. Por
-  eso entra en la sensibilidad.
+  y el mundo incluye rachas y días de la semana que el modelo del paso 4 no tiene. La duración de las
+  rachas no se puede medir con el histórico; en la sensibilidad (paso 6), de 15 a 120 días, no cambia
+  la decisión ([sensibilidad.md](sensibilidad.md)).
 - La heurística sustituye a CP-SAT en el año simulado. El paso 2 midió su distancia al óptimo.
 - 10 réplicas bastan para separar las políticas salvo «sin sensores» frente a «10 % en textil», que
   es un empate dentro del ruido.

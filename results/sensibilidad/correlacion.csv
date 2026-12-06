@@ -1,0 +1,13 @@
+escenario,tipo,rho,prob_exceso_plan_actual,plan_actual_cumple,contenedores,viajes,km,coste_ruta,prob_exceso_nuevo_plan,misma_ruta,coste_extra,metodo_carga
+con sensores,TEX,0.0,0.011972,True,12,2,33.408,81.29408,0.011972,True,0.0,probabilístico
+con sensores,TEX,0.1,0.0226,True,12,2,38.054,87.14804,0.0,False,5.85396,probabilístico
+con sensores,TEX,0.2,0.03535,True,12,2,38.054,87.14804,0.0,False,5.85396,probabilístico
+con sensores,ACE,0.0,0.0,True,4,1,21.314,34.2954,0.0,True,0.0,probabilístico
+con sensores,ACE,0.1,0.0,True,4,1,21.314,34.2954,0.0,True,0.0,probabilístico
+con sensores,ACE,0.2,0.0,True,4,1,21.314,34.2954,0.0,True,0.0,probabilístico
+sin sensores,TEX,0.0,0.003567,True,14,2,39.343,92.97218,0.003567,True,0.0,probabilístico
+sin sensores,TEX,0.1,0.010675,True,14,3,40.104,100.93104,0.00175,False,7.95886,probabilístico
+sin sensores,TEX,0.2,0.021225,True,14,3,40.104,100.93104,0.005025,False,7.95886,probabilístico
+sin sensores,ACE,0.0,2e-06,True,5,1,21.372,35.7592,2e-06,True,0.0,probabilístico
+sin sensores,ACE,0.1,0.0,True,5,1,21.372,35.7592,0.0,True,0.0,probabilístico
+sin sensores,ACE,0.2,5e-05,True,5,1,21.372,35.7592,5e-05,True,0.0,probabilístico
