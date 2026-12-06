@@ -96,6 +96,11 @@ class Simulacion:
     replicas_comprobacion: int
     duracion_rachas_dias: float
     semilla: int
+    dias: int
+    replicas: int
+    replicas_piloto: int
+    fracciones_sensorizadas: tuple[float, ...]
+    procesos: int
 
 
 @dataclass(frozen=True)
@@ -148,5 +153,6 @@ def cargar_config(ruta: Path = RUTA_CONFIG) -> Config:
         escenario1=Escenario1(**toml["escenario1"]),
         escenario2=Escenario2(**{**toml["escenario2"],
                                  "riesgos_curva": tuple(toml["escenario2"]["riesgos_curva"])}),
-        simulacion=Simulacion(**toml["simulacion"]),
+        simulacion=Simulacion(**{**toml["simulacion"],
+                                 "fracciones_sensorizadas": tuple(toml["simulacion"]["fracciones_sensorizadas"])}),
     )

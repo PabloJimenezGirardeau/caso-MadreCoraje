@@ -40,3 +40,39 @@ Subidas diarias de las lecturas (28/09–23/11/2026) frente a las del mundo simu
 | Textil | simulado | 2.121 | 4,75 | 5,01 | 7,68 | -4,46 | 14,38 |
 | Aceite | sensores | 1.192 | 2,08 | 1,77 | 5,98 | -5,89 | 9,59 |
 | Aceite | simulado | 1.217 | 1,87 | 1,91 | 6,11 | -5,93 | 9,63 |
+
+## Un año con cada política
+
+10 réplicas del año desde el 23/11/2026, la misma demanda para todas las políticas. Costes en € al año: ruta = km + conductor + descargas extra; desbordes a su coste unitario; sensores = instalación repartida en su vida útil + cuotas. Diferencia con «sin sensores» en la misma réplica: media y, entre paréntesis, percentiles 5 y 95.
+
+### Textil
+
+| Política | Sensores | Visitas | Km | % casi vacíos | Desbordes | Ruta | Desbordes € | Sensores € | Total | Frente a sin sensores |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| rutas fijas | 0 | 1.570 | 4.129 | 4,6 | 342,4 | 10.853 | 10.272 | 0 | 21.125 | +6.724 (+6.157 a +7.428) |
+| sin sensores | 0 | 1.907 | 5.168 | 2,8 | 58,9 | 12.634 | 1.767 | 0 | 14.401 | — |
+| con sensores | 60 | 1.554 | 4.720 | 0,6 | 45,2 | 11.142 | 1.356 | 3.276 | 15.774 | +1.373 (+1.045 a +1.673) |
+| sensores en el 10 % | 6 | 1.797 | 5.035 | 1,2 | 59,9 | 12.167 | 1.797 | 328 | 14.291 | −110 (−362 a +81) |
+| sensores en el 25 % | 15 | 1.726 | 4.974 | 0,6 | 58,4 | 11.910 | 1.752 | 819 | 14.481 | +81 (−113 a +297) |
+| sensores en el 50 % | 30 | 1.654 | 4.904 | 0,6 | 52,5 | 11.631 | 1.575 | 1.638 | 14.844 | +444 (+42 a +749) |
+| sensores en el 75 % | 45 | 1.598 | 4.818 | 0,6 | 46,6 | 11.378 | 1.398 | 2.457 | 15.233 | +833 (+482 a +1.144) |
+
+Política más barata entre las dinámicas: **sensores en el 10 %** (6 sensores).
+Inversión 990 €; ahorro de ruta y desbordes 437 €/año menos 130 € de cuotas; se recupera en 3,2 años.
+Primeros contenedores a sensorizar (réplicas piloto): TEX-004, TEX-005, TEX-001, TEX-028, TEX-046, TEX-011.
+
+### Aceite
+
+| Política | Sensores | Visitas | Km | % casi vacíos | Desbordes | Ruta | Desbordes € | Sensores € | Total | Frente a sin sensores |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| rutas fijas | 0 | 390 | 1.320 | 1,8 | 76,0 | 2.645 | 1.520 | 0 | 4.165 | +1.303 (+1.124 a +1.441) |
+| sin sensores | 0 | 385 | 1.592 | 0,0 | 4,3 | 2.776 | 86 | 0 | 2.862 | — |
+| con sensores | 30 | 366 | 1.566 | 0,1 | 5,1 | 2.715 | 102 | 1.638 | 4.455 | +1.594 (+1.511 a +1.701) |
+| sensores en el 10 % | 3 | 383 | 1.617 | 0,0 | 4,9 | 2.807 | 98 | 164 | 3.068 | +207 (+142 a +251) |
+| sensores en el 25 % | 8 | 378 | 1.618 | 0,0 | 4,5 | 2.807 | 90 | 437 | 3.333 | +472 (+378 a +537) |
+| sensores en el 50 % | 15 | 373 | 1.605 | 0,0 | 4,5 | 2.774 | 90 | 819 | 3.683 | +821 (+719 a +921) |
+| sensores en el 75 % | 23 | 367 | 1.608 | 0,0 | 4,3 | 2.776 | 86 | 1.256 | 4.118 | +1.257 (+1.197 a +1.324) |
+
+Política más barata entre las dinámicas: **sin sensores** (0 sensores).
+Primeros contenedores a sensorizar (réplicas piloto): ACE-004, ACE-010, ACE-029, ACE-024, ACE-006, ACE-008.
+

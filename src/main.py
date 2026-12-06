@@ -35,7 +35,8 @@ def main() -> None:
     print(escenario2.informe(e2))
 
     print("\nPaso 5. Simulación de un año\n", flush=True)
-    sim = simulacion.ejecutar(datos, cfg, e2.estimacion.modelos, diag.indicadores)
+    sim = simulacion.ejecutar(datos, cfg, e2.estimacion.modelos, diag.indicadores, e1.estimacion,
+                              e2.estimacion.estimaciones)
     simulacion.guardar(sim, RESULTADOS / "simulacion")
     print(simulacion.informe(sim))
 

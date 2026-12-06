@@ -74,3 +74,8 @@ radio_vecinos_km = 1.0                     # contenedores nuevos: vecinos que po
 replicas_comprobacion = 10       # réplicas para comprobar el mundo simulado con 2025 y con los sensores
 duracion_rachas_dias = 60.0      # cuánto duran las semanas fuertes o flojas de un contenedor
 semilla = 2027
+dias = 365                       # un año desde la fecha del plan
+replicas = 10                    # réplicas con que se comparan las políticas
+replicas_piloto = 3              # réplicas aparte para ordenar qué contenedores sensorizar primero
+fracciones_sensorizadas = [0.1, 0.25, 0.5, 0.75]   # sensores en esa fracción de cada residuo
+procesos = 0                     # 0 = todos los núcleos

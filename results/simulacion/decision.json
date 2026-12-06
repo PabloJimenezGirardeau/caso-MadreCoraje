@@ -1,0 +1,22 @@
+{
+  "ACE": {
+    "politica": "sin sensores",
+    "sensores": 0,
+    "coste_total": 2861.68701,
+    "ahorro_frente_a_sin_sensores": 0.0,
+    "inversion": 0.0,
+    "ahorro_operativo": 0.0,
+    "cuotas": 0.0,
+    "anios_para_recuperar": null
+  },
+  "TEX": {
+    "politica": "sensores en el 10 %",
+    "sensores": 6,
+    "coste_total": 14291.105232000002,
+    "ahorro_frente_a_sin_sensores": 109.6268859999982,
+    "inversion": 990.0,
+    "ahorro_operativo": 437.22688599999856,
+    "cuotas": 129.6,
+    "anios_para_recuperar": 3.218184251944756
+  }
+}

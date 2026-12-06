@@ -15,7 +15,8 @@ def dias(datos):
 @pytest.fixture(scope="module")
 def sim(datos, cfg, e2):
     from madre_coraje import diagnostico
-    return simulacion.ejecutar(datos, cfg, e2.estimacion.modelos, diagnostico.ejecutar(datos, cfg).indicadores)
+    return simulacion.ejecutar(datos, cfg, e2.estimacion.modelos, diagnostico.ejecutar(datos, cfg).indicadores,
+                               None, None, anio=False)
 
 
 def test_misma_semilla_mismo_mundo(e2, dias, datos):

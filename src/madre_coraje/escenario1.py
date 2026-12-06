@@ -32,6 +32,7 @@ class Escenario1:
     cargas: dict[str, carga.ResultadoCarga]
     cargas_alternativa: dict[str, carga.ResultadoCarga]
     correlacion_contenedores: dict[str, float]
+    estimacion: sensores.ResultadoSensores | None = None   # filtro del día (lo reutiliza el paso 5)
 
 
 def crear_problema(est: pd.DataFrame, datos: Datos, residuo: Residuo, cfg: Config,
@@ -194,6 +195,7 @@ def ejecutar(datos: Datos, cfg: Config) -> Escenario1:
         indicadores_alternativa=kpis_alt, hojas=hojas, validacion=sensores.validar(datos, cfg),
         problemas=problemas, cargas=cargas, cargas_alternativa=cargas_alt,
         correlacion_contenedores=carga.correlacion_subidas_sensores(datos.lecturas, datos.historico),
+        estimacion=sens,
     )
 
 
