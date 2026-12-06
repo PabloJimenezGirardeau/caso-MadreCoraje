@@ -78,21 +78,22 @@ Regla ingenua: kg medios por día del contenedor; avisa si se desbordó en más 
 | Indicador | TEX | ACE |
 |---|---:|---:|
 | Contenedores recogidos | 14 | 5 |
-| Viajes | 3 | 1 |
-| Km | 40,1 | 21,4 |
-| Hora de fin (descargado) | 12:00 | 09:26 |
-| Kg esperados | 2.321 | 467 |
-| Coste de la ruta (€) | 100,93 | 35,76 |
+| Viajes | 2 | 1 |
+| Km | 39,3 | 21,4 |
+| Hora de fin (descargado) | 11:38 | 09:26 |
+| Kg esperados | 2.339 | 469 |
+| Kg por viaje: esperados / percentil 95 | 1.181 / 1.316 · 1.158 / 1.302 | 469 / 506 |
+| Probabilidad de que un viaje no quepa (máx.) | 0,4 % | 0,0 % |
+| Coste de la ruta (€) | 92,97 | 35,76 |
 | Desbordes nuevos esperados (modelo) | 0,36 | 0,10 |
-| Coste total esperado (€) | 111,76 | 37,84 |
+| Coste total esperado (€) | 103,80 | 37,84 |
 | Óptimo demostrado | sí | sí |
 | Desbordes nuevos esperados según los sensores | 1,09 | 0,03 |
 
 ### TEX: viajes
 
-- Viaje 1: TEX-042 → TEX-007 → TEX-008 → TEX-031 → TEX-020 → TEX-028
-- Viaje 2: TEX-059 → TEX-040 → TEX-044 → TEX-001 → TEX-011 → TEX-005 → TEX-046
-- Viaje 3: TEX-060
+- Viaje 1: TEX-042 → TEX-001 → TEX-007 → TEX-008 → TEX-031 → TEX-020 → TEX-028
+- Viaje 2: TEX-060 → TEX-059 → TEX-040 → TEX-044 → TEX-005 → TEX-011 → TEX-046
 
 ### ACE: viajes
 
@@ -107,15 +108,15 @@ Regla ingenua: kg medios por día del contenedor; avisa si se desbordó en más 
 
 | Residuo | Riesgo máx. | Contenedores | Km | Ruta (€) | Desbordes (modelo) | Desbordes (sensores) | Total según sensores (€) |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| TEX | 3 % | 17 | 48,6 | 117,91 | 0,24 | 0,97 | 146,94 |
-| TEX | 5 % | 15 | 40,8 | 103,86 | 0,31 | 0,98 | 133,16 |
-| TEX | 7 % | 14 | 40,1 | 100,93 | 0,36 | 1,09 | 133,60 |
-| TEX | 10 % | 12 | 32,8 | 80,53 | 0,49 | 1,09 | 113,30 |
-| TEX | 15 % | 11 | 31,3 | 76,48 | 0,62 | 1,13 | 110,30 |
-| TEX | 20 % | 11 | 30,9 | 75,99 | 0,63 | 1,10 | 108,90 |
-| TEX | 30 % | 8 | 21,0 | 57,32 | 1,11 | 1,30 | 96,31 |
-| ACE | 3 % | 6 | 29,5 | 51,35 | 0,04 | 0,03 | 51,94 |
-| ACE | 5 % | 6 | 29,5 | 51,35 | 0,04 | 0,03 | 51,94 |
+| TEX | 3 % | 17 | 41,4 | 108,84 | 0,24 | 0,97 | 137,87 |
+| TEX | 5 % | 15 | 40,2 | 96,14 | 0,31 | 0,98 | 125,44 |
+| TEX | 7 % | 14 | 39,3 | 92,97 | 0,36 | 1,09 | 125,64 |
+| TEX | 10 % | 12 | 31,3 | 78,63 | 0,49 | 1,09 | 111,40 |
+| TEX | 15 % | 12 | 31,3 | 78,63 | 0,49 | 1,09 | 111,40 |
+| TEX | 20 % | 12 | 31,3 | 78,63 | 0,49 | 1,09 | 111,40 |
+| TEX | 30 % | 9 | 21,5 | 59,96 | 0,98 | 1,26 | 97,90 |
+| ACE | 3 % | 6 | 21,4 | 37,16 | 0,04 | 0,03 | 37,75 |
+| ACE | 5 % | 6 | 21,4 | 37,16 | 0,04 | 0,03 | 37,75 |
 | ACE | 7 % | 5 | 21,4 | 35,76 | 0,10 | 0,03 | 36,35 |
 | ACE | 10 % | 5 | 21,4 | 35,76 | 0,10 | 0,03 | 36,35 |
 | ACE | 15 % | 5 | 21,4 | 35,76 | 0,10 | 0,03 | 36,35 |

@@ -253,24 +253,33 @@
   "indicadores": {
     "TEX": {
       "contenedores": 14,
-      "viajes": 3,
-      "km": 40.104,
-      "hora_fin": "12:00",
-      "horas": 4.0041600000000015,
-      "kg_esperados": 2320.542987691996,
-      "kg_planificados": 2848.007396999403,
-      "carga_por_viaje_planificada": [
-        1272.4656655806823,
-        1355.5417314187207,
-        220.0
+      "viajes": 2,
+      "km": 39.343,
+      "hora_fin": "11:38",
+      "horas": 3.6403866666666675,
+      "kg_esperados": 2338.6588259673867,
+      "carga_util_equivalente": 1337.7629911309025,
+      "iteraciones": 1,
+      "kg_esperados_por_viaje": [
+        1180.6390581438468,
+        1158.0197678235402
       ],
-      "coste_km": 16.84368,
-      "coste_conductor": 84.08736000000003,
-      "coste_ruta": 100.93104000000002,
+      "kg_p95_por_viaje": [
+        1315.6000000000001,
+        1302.4
+      ],
+      "prob_exceso_por_viaje": [
+        0.003559988862157437,
+        0.00226178499972787
+      ],
+      "prob_exceso_max": 0.003559988862157437,
+      "coste_km": 16.524060000000002,
+      "coste_conductor": 76.44812000000002,
+      "coste_ruta": 92.97218000000002,
       "desbordes_ya_ocurridos": 3.689459826332283,
       "desbordes_nuevos_esperados": 0.36087748202863157,
       "coste_desbordes_esperado": 10.826324460858947,
-      "coste_total_esperado": 111.75736446085897,
+      "coste_total_esperado": 103.79850446085896,
       "obligatorios": [
         "TEX-028",
         "TEX-007",
@@ -299,11 +308,19 @@
       "km": 21.372,
       "hora_fin": "09:26",
       "horas": 1.4382133333333342,
-      "kg_esperados": 466.6645887733574,
-      "kg_planificados": 522.8575263165598,
-      "carga_por_viaje_planificada": [
-        522.8575263165598
+      "kg_esperados": 469.19111690315344,
+      "carga_util_equivalente": 581.3848663227576,
+      "iteraciones": 1,
+      "kg_esperados_por_viaje": [
+        469.19111690315344
       ],
+      "kg_p95_por_viaje": [
+        505.7
+      ],
+      "prob_exceso_por_viaje": [
+        1.714462614214487e-06
+      ],
+      "prob_exceso_max": 1.714462614214487e-06,
       "coste_km": 5.55672,
       "coste_conductor": 30.20248000000002,
       "coste_ruta": 35.75920000000002,
@@ -328,24 +345,18 @@
   "indicadores_segun_sensores": {
     "TEX": {
       "contenedores": 14,
-      "viajes": 3,
-      "km": 40.104,
-      "hora_fin": "12:00",
-      "horas": 4.0041600000000015,
+      "viajes": 2,
+      "km": 39.343,
+      "hora_fin": "11:38",
+      "horas": 3.6403866666666675,
       "kg_esperados": 2359.095432578616,
-      "kg_planificados": 2848.007396999403,
-      "carga_por_viaje_planificada": [
-        1272.4656655806823,
-        1355.5417314187207,
-        220.0
-      ],
-      "coste_km": 16.84368,
-      "coste_conductor": 84.08736000000003,
-      "coste_ruta": 100.93104000000002,
+      "coste_km": 16.524060000000002,
+      "coste_conductor": 76.44812000000002,
+      "coste_ruta": 92.97218000000002,
       "desbordes_ya_ocurridos": 4.768746782094327,
       "desbordes_nuevos_esperados": 1.089043131712057,
       "coste_desbordes_esperado": 32.67129395136171,
-      "coste_total_esperado": 133.60233395136174,
+      "coste_total_esperado": 125.64347395136173,
       "obligatorios": [
         "TEX-028",
         "TEX-007",
@@ -374,11 +385,7 @@
       "km": 21.372,
       "hora_fin": "09:26",
       "horas": 1.4382133333333342,
-      "kg_esperados": 482.2935029845191,
-      "kg_planificados": 522.8575263165598,
-      "carga_por_viaje_planificada": [
-        522.8575263165598
-      ],
+      "kg_esperados": 482.293502984519,
       "coste_km": 5.55672,
       "coste_conductor": 30.20248000000002,
       "coste_ruta": 35.75920000000002,
@@ -404,6 +411,7 @@
     "TEX": [
       [
         "TEX-042",
+        "TEX-001",
         "TEX-007",
         "TEX-008",
         "TEX-031",
@@ -411,16 +419,13 @@
         "TEX-028"
       ],
       [
+        "TEX-060",
         "TEX-059",
         "TEX-040",
         "TEX-044",
-        "TEX-001",
-        "TEX-011",
         "TEX-005",
+        "TEX-011",
         "TEX-046"
-      ],
-      [
-        "TEX-060"
       ]
     ],
     "ACE": [
@@ -489,6 +494,10 @@
       ],
       "p_no_sensores_de_los_que_deja": {}
     }
+  },
+  "correlacion_recogidas_entre_contenedores": {
+    "ACE": -0.047674625350022225,
+    "TEX": -0.029461597391910135
   },
   "canibalizacion": [
     {

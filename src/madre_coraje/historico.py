@@ -26,6 +26,7 @@ from dataclasses import dataclass, field
 import numpy as np
 import pandas as pd
 
+from . import carga
 from .config import Config
 
 LLENO = 100.0
@@ -650,8 +651,20 @@ def posiciones(cfg: Config, tipo: str, fecha: pd.Timestamp, siguiente: pd.Timest
     }
 
 
+def momentos_cdf(c: np.ndarray) -> tuple[float, float]:
+    """Media y desviación típica del nivel (cortado en 100) a partir de su CDF en REJILLA_Q."""
+    media = float(np.trapezoid(1.0 - c, REJILLA_Q))
+    segundo = float(np.trapezoid(2.0 * REJILLA_Q * (1.0 - c), REJILLA_Q))
+    return media, math.sqrt(max(0.0, segundo - media**2))
+
+
+def distribucion_llegada(m: Modelo, i: str, ultimo: float, t: float, cal: Calendario) -> np.ndarray:
+    """Nivel en el instante t (días), en los niveles 0..100 (100 = lleno)."""
+    return carga.pmf_desde_cdf(REJILLA_Q, m.cdf(i, ultimo, t, cal))
+
+
 def estimar_contenedor(m: Modelo, i: str, ultimo: int, pos: dict[str, float], capacidad: float,
-                       cuantil_carga: float, cal: Calendario) -> dict:
+                       cal: Calendario) -> dict:
     c_lectura = m.cdf(i, ultimo, pos["lectura"], cal)
     c_llegada = m.cdf(i, ultimo, pos["llegada"], cal)
     p_ya = m.prob_lleno(i, ultimo, pos["lectura"], cal)
@@ -662,11 +675,12 @@ def estimar_contenedor(m: Modelo, i: str, ultimo: int, pos: dict[str, float], ca
     ritmo = m.ritmo(i) * float(cal.factor[dias_semana].mean())
     nivel = media_cdf(c_lectura)
     k, _ = m._escalas(i, ultimo, pos["llegada"], cal)
+    kg_medio, kg_desv = (v / 100 * capacidad for v in momentos_cdf(c_llegada))
     return {
         "id": i, "lectura": np.nan, "nivel": nivel, "ritmo": ritmo, "p_ya": p_ya, "p_no": p_no,
         "p_si": min(1.0, max(0.0, p_llegada - p_ya) + relleno),
-        "kg_esperado": media_cdf(c_llegada) / 100 * capacidad,
-        "kg_plan": cuantil_cdf(c_llegada, cuantil_carga) / 100 * capacidad,
+        "kg_esperado": kg_medio,
+        "kg_desv": kg_desv,
         "dias_hasta_lleno": max(0.0, (LLENO - nivel) / ritmo) if ritmo > 0 else float("inf"),
         "ultimo_vaciado": (EPOCA + pd.Timedelta(days=int(ultimo))).date().isoformat(),
         "dias_desde_vaciado": pos["llegada"] - ultimo,
@@ -704,8 +718,8 @@ def ejecutar(historico: pd.DataFrame, contenedores: pd.DataFrame, distancias: pd
         ultimos = pd.Series(obs.fin, index=obs.id).groupby(level=0).max()
         for i in m.ids:
             alta = dia(contenedores.at[i, "fecha_alta"])
-            fila = estimar_contenedor(m, i, int(ultimos.get(i, alta)), pos, residuo.capacidad_contenedor_kg,
-                                      cfg.planificacion.cuantil_carga, cal)
+            fila = estimar_contenedor(m, i, int(ultimos.get(i, alta)), pos, residuo.capacidad_contenedor_kg, cal)
+            fila["ultimo_dia"] = int(ultimos.get(i, alta))
             fila["tipo"] = tipo
             fila["horizonte_h"] = (pos["horizonte"] - pos["lectura"]) * 24
             filas.append(fila)

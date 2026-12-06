@@ -43,8 +43,10 @@ El enunciado deja algunos puntos abiertos. Estas son las decisiones tomadas y su
   motivos y lo que cuesta están en [escenario1.md](escenario1.md#por-qué-un-riesgo-máximo-del-7--y-no-minimizar-solo-el-coste).
 - **Desbordes ya ocurridos.** No se pueden evitar: no cuentan como ahorro al recoger y se informan
   aparte. Los contenedores ya desbordados se recogen siempre.
-- **Carga.** Se planifica con el percentil 90 de los kg de cada contenedor; los indicadores dan los kg
-  esperados.
+- **Carga.** Cada viaje debe caber en el vehículo con un 95 % de probabilidad, con los kg de cada
+  contenedor a la hora real de llegada y contenedores independientes (correlación medida ≈ 0). Si no
+  cabe, el conductor vuelve a descargar antes. Justificación en
+  [modelo_rutas.md](modelo_rutas.md#carga-con-kg-inciertos).
 - **Recogidas.** Las fechas de vaciado salen del histórico; la lectura de un día de recogida ya sale
   vaciada.
 - **Llegada del camión.** Se supone 3 horas después de la lectura para estimar los kg.

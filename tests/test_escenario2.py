@@ -12,13 +12,13 @@ TIPOS = ("TEX", "ACE")
 @pytest.mark.parametrize("tipo", TIPOS)
 def test_ruta_valida_y_cumple_el_riesgo(e2, datos, cfg, tipo):
     est = e2.estimacion.estimaciones
-    p = escenario1.crear_problema(est, datos, cfg.residuos[tipo], cfg, e2.riesgo_max)
-    s = e2.soluciones[tipo]
+    p, s = e2.problemas[tipo], e2.soluciones[tipo]
     kg = {c.id: c.kg for c in p.contenedores}
     assert validar_plan(s.plan, kg, datos.distancias, datos.restringidos, p.residuo, p.jornada) == []
     riesgo = est[(est["tipo"] == tipo) & (est["p_no"] > e2.riesgo_max)].index
     assert set(riesgo) <= set(s.visitados)
     assert not s.aplazados and s.optimo
+    assert all(v.prob_exceso <= cfg.planificacion.riesgo_carga_viaje + 1e-9 for v in e2.cargas[tipo].viajes)
 
 
 @pytest.mark.parametrize("tipo", TIPOS)

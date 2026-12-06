@@ -153,11 +153,13 @@ justa entre los dos escenarios, con la misma demanda para ambos, es la del paso 
 | | Textil | Aceite |
 |---|---:|---:|
 | Contenedores | 14 | 5 |
-| Viajes | 3 | 1 |
-| Km | 40,1 | 21,4 |
-| Hora de fin, descargado | 12:00 | 09:26 |
-| Kg esperados | 2.321 | 467 |
-| Coste de la ruta | 100,93 € | 35,76 € |
+| Viajes | 2 | 1 |
+| Km | 39,3 | 21,4 |
+| Hora de fin, descargado | 11:38 | 09:26 |
+| Kg esperados, a la hora real de llegada | 2.339 | 469 |
+| Kg por viaje: esperados / percentil 95 | 1.181 / 1.316 y 1.158 / 1.302 | 469 / 506 |
+| Probabilidad de que un viaje no quepa | 0,4 % como mucho | 0 % |
+| Coste de la ruta | 92,97 € | 35,76 € |
 | Desbordes nuevos esperados, según el modelo | 0,36 | 0,10 |
 | **Desbordes nuevos esperados, según los sensores** | **1,09** | 0,03 |
 | Óptimo demostrado | sí | sí |
@@ -174,12 +176,13 @@ se satura en 100, y el filtro es una estimación.
   lo que le falta es información. Es justo lo que aporta el sensor.
 - **Recoge de más** TEX-001, TEX-011, TEX-020, TEX-031, TEX-046 y ACE-029, para cubrirse de una
   incertidumbre mayor.
-- **Hace un tercer viaje solo para TEX-060**, el contenedor nuevo, con un 44 % de riesgo estimado. La
-  carga se planifica con el percentil 90 de cada contenedor, que sin sensores es mucho más alto que la
-  media: 2.852 kg planificados frente a 2.321 esperados. Con eso no caben en dos viajes.
+- **Dos viajes de siete contenedores.** Al planificar la carga sumando el percentil 90 de cada
+  contenedor salían 2.852 kg frente a 2.321 esperados, y hacía falta un tercer viaje solo para
+  TEX-060. Con la carga de cada viaje calculada como una suma de kg inciertos, los dos viajes caben con
+  más de un 99 % de probabilidad, y la ruta cuesta 7,96 € menos.
 
-Según los sensores, el plan sin sensores cuesta en textil **133,60 €** (ruta más desbordes), frente a
-92,96 € del escenario 1. En aceite, 36,35 € frente a 35,14 €.
+Según los sensores, el plan sin sensores cuesta en textil **125,64 €** (ruta más desbordes), frente a
+87,11 € del escenario 1. En aceite, 36,35 € frente a 35,14 €.
 
 ### Curva de riesgo
 
@@ -188,23 +191,27 @@ según el modelo y según los sensores:
 
 | Textil | Contenedores | Km | Ruta | Desbordes (modelo) | Desbordes (sensores) | Total según sensores |
 |---|---:|---:|---:|---:|---:|---:|
-| 3 % | 17 | 48,6 | 117,91 € | 0,24 | 0,97 | 146,94 € |
-| 5 % | 15 | 40,8 | 103,86 € | 0,31 | 0,98 | 133,16 € |
-| **7 %** | 14 | 40,1 | 100,93 € | 0,36 | 1,09 | 133,60 € |
-| 10 % | 12 | 32,8 | 80,53 € | 0,49 | 1,09 | 113,30 € |
-| 15 % | 11 | 31,3 | 76,48 € | 0,62 | 1,13 | 110,30 € |
-| 30 % | 8 | 21,0 | 57,32 € | 1,11 | 1,30 | 96,31 € |
+| 3 % | 17 | 41,4 | 108,84 € | 0,24 | 0,97 | 137,87 € |
+| 5 % | 15 | 40,2 | 96,14 € | 0,31 | 0,98 | 125,44 € |
+| **7 %** | 14 | 39,3 | 92,97 € | 0,36 | 1,09 | 125,64 € |
+| 10 % a 20 % | 12 | 31,3 | 78,63 € | 0,49 | 1,09 | 111,40 € |
+| 30 % | 9 | 21,5 | 59,96 € | 0,98 | 1,26 | 97,90 € |
 
-Se mantiene el 7 % para comparar los dos escenarios con el mismo nivel de servicio. Sin sensores,
-**bajar el riesgo aceptado sale caro y apenas reduce los desbordes reales**, porque el modelo no sabe
-cuáles son los contenedores que de verdad van rápidos esa semana. El paso 5 lo convierte en un coste
-anual.
+Se mantiene el 7 % para que los dos escenarios sigan la misma regla. No es el mismo nivel de servicio
+real: con menos información, el mismo 7 % deja más riesgo sin ver, como muestra este mismo día. Sin
+sensores, **bajar el riesgo aceptado sale caro y apenas reduce los desbordes reales**, porque el modelo
+no sabe cuáles son los contenedores que de verdad van rápidos esa semana.
+
+La curva es un análisis a posteriori de un solo día: no sirve para elegir el umbral, porque los
+sensores de ese día no se conocerían al planificar. El umbral se estudia en la simulación anual
+(paso 5) y en la sensibilidad (paso 6). Fuera del 7 % las rutas salen de la heurística.
 
 ## 5. Limitaciones
 
 - El ritmo de cada contenedor se supone estable dentro de cada mes, con la tendencia común. Un cambio
   puntual (un comercio que abre o cierra) no se ve hasta las recogidas siguientes.
-- La carga se planifica sumando el percentil 90 de cada contenedor. Es prudente: el percentil 90 de la
-  suma es menor. Sin sensores, esa prudencia cuesta el tercer viaje del textil.
+- La carga de cada viaje supone que los contenedores se llenan de forma independiente. Se ha medido
+  (correlación −0,03 en textil y −0,05 en aceite entre recogidas del mismo día), pero un día con mucha
+  más entrega en toda la ciudad haría que los viajes fueran más cargados de lo previsto.
 - Las fechas de alta y del último vaciado se toman del histórico. Si una recogida no se registrara, el
   modelo creería que el contenedor está más lleno de lo que está.

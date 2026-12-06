@@ -62,7 +62,7 @@ DIAS_SEMANA = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", 
 class Planificacion:
     hora_lectura: int                     # minutos desde medianoche
     horas_hasta_recogida: float
-    cuantil_carga: float
+    riesgo_carga_viaje: float           # P(kg de un viaje > carga útil) máxima
     dias_ruta: dict[str, tuple[int, ...]]  # por tipo de residuo: días de la semana con ruta (0 = lunes)
 
     def es_dia_de_ruta(self, tipo: str, fecha) -> bool:
@@ -133,7 +133,7 @@ def cargar_config(ruta: Path = RUTA_CONFIG) -> Config:
         planificacion=Planificacion(
             hora_lectura=a_minutos(toml["planificacion"]["hora_lectura"]),
             horas_hasta_recogida=toml["planificacion"]["horas_hasta_recogida"],
-            cuantil_carga=toml["planificacion"]["cuantil_carga"],
+            riesgo_carga_viaje=toml["planificacion"]["riesgo_carga_viaje"],
             dias_ruta={t: tuple(DIAS_SEMANA.index(d) for d in dias)
                        for t, dias in toml["planificacion"]["dias_ruta"].items()},
         ),

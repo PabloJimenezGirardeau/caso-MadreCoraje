@@ -1,0 +1,206 @@
+"""Carga de cada viaje con kg inciertos: riesgo máximo de que no quepa en el vehículo.
+
+Restricción de cada viaje v:  P(Σ_{i∈v} K_i > Q) ≤ α,  con K_i los kg que hay en el contenedor i
+cuando llega el camión. Los contenedores se tratan como independientes: la correlación medida
+entre contenedores del mismo día es prácticamente nula (`correlacion_entre_contenedores`).
+
+Para el optimizador la restricción se hace lineal. Con la aproximación normal de la suma,
+μ_v + z·√S_v ≤ Q (S_v = Σ σ_i²), y como √S ≤ (S + c²)/(2c) para cualquier c > 0 (tangente de la
+raíz en S = c²), basta con
+
+    Σ_{i∈v} w_i ≤ Q − z·c/2,    w_i = μ_i + z·σ_i² / (2c).
+
+Es una condición suficiente y casi exacta si c es la desviación típica de un viaje lleno. El
+motor de rutas no cambia: recibe w_i como kg y Q − z·c/2 como carga útil.
+
+Después se comprueba cada viaje con la distribución exacta de la suma (convolución) a la hora
+real de llegada a cada contenedor. Si algún viaje pasa de α, se reduce la carga útil equivalente
+y se vuelve a resolver.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, field, replace
+from statistics import NormalDist
+from typing import Callable
+
+import numpy as np
+import pandas as pd
+
+from .rutas.problema import Problema, Solucion
+
+NIVELES = np.arange(101)          # % de la capacidad; el último es «lleno» (incluye lo que no cabe)
+MAX_ITERACIONES = 6
+
+Distribucion = Callable[[str, float], np.ndarray]   # (contenedor, minuto del día) → P(nivel = k)
+
+
+def pmf_desde_cdf(rejilla: np.ndarray, cdf: np.ndarray) -> np.ndarray:
+    """Probabilidades en NIVELES a partir de una CDF del nivel (cortado en 100).
+
+    La masa de (k−1, k] se asigna a k: se redondea hacia arriba, del lado prudente."""
+    c = np.interp(NIVELES, rejilla, cdf)
+    c[-1] = 1.0
+    return np.diff(c, prepend=0.0).clip(min=0.0)
+
+
+def momentos(pmf: np.ndarray, capacidad: float) -> tuple[float, float]:
+    kg = NIVELES / 100.0 * capacidad
+    media = float(pmf @ kg)
+    return media, math.sqrt(max(0.0, float(pmf @ kg**2) - media**2))
+
+
+def suma(pmfs: list[np.ndarray]) -> np.ndarray:
+    """Distribución de la suma de niveles independientes (en puntos de capacidad)."""
+    total = np.array([1.0])
+    for p in pmfs:
+        total = np.convolve(total, p)
+    return total
+
+
+def prob_exceso(pmfs: list[np.ndarray], capacidad: float, carga_util: float) -> float:
+    s = suma(pmfs)
+    kg = np.arange(len(s)) / 100.0 * capacidad
+    return float(s[kg > carga_util + 1e-9].sum())
+
+
+def cuantil_carga(pmfs: list[np.ndarray], capacidad: float, q: float) -> float:
+    s = np.cumsum(suma(pmfs))
+    return float(np.searchsorted(s, q - 1e-12) / 100.0 * capacidad)
+
+
+@dataclass(frozen=True)
+class Equivalencia:
+    """Pesos equivalentes de la restricción lineal."""
+
+    alfa: float
+    z: float
+    c: float               # desviación típica de un viaje lleno (punto de tangencia)
+    carga_util: float      # Q real
+    carga_util_eq: float   # Q − z·c/2
+
+    def peso(self, media: float, desv: float) -> float:
+        return media + self.z * desv**2 / (2.0 * self.c)
+
+
+def equivalencia(medias: np.ndarray, desvs: np.ndarray, carga_util: float, alfa: float) -> Equivalencia:
+    """c: desviación típica de un viaje lleno con los contenedores más cargados (los que se recogen)."""
+    z = NormalDist().inv_cdf(1.0 - alfa)
+    orden = np.argsort(-np.asarray(medias, float))
+    m, d = np.asarray(medias, float)[orden], np.asarray(desvs, float)[orden]
+    n = min(len(m), int(np.searchsorted(np.cumsum(m), carga_util)) + 1)
+    c = max(math.sqrt(float((d[:n] ** 2).sum())), 1e-6)
+    return Equivalencia(alfa, z, c, carga_util, carga_util - z * c / 2.0)
+
+
+@dataclass
+class CargaViaje:
+    viaje: int
+    contenedores: list[str]
+    kg_esperados: float
+    kg_p95: float
+    prob_exceso: float
+
+
+@dataclass
+class ResultadoCarga:
+    solucion: Solucion
+    problema: Problema
+    viajes: list[CargaViaje]
+    kg_llegada: dict[str, float]            # kg esperados a la hora real de llegada
+    iteraciones: int
+    carga_util: float                       # la real del vehículo
+    avisos: list[str] = field(default_factory=list)
+
+    def resumen(self) -> dict:
+        return {
+            "carga_util_equivalente": self.problema.residuo.carga_util_kg,
+            "iteraciones": self.iteraciones,
+            "kg_esperados_por_viaje": [v.kg_esperados for v in self.viajes],
+            "kg_p95_por_viaje": [v.kg_p95 for v in self.viajes],
+            "prob_exceso_por_viaje": [v.prob_exceso for v in self.viajes],
+            "prob_exceso_max": max((v.prob_exceso for v in self.viajes), default=0.0),
+        }
+
+
+def comprobar(s: Solucion, distribucion: Distribucion, capacidad: float, carga_util: float,
+              alfa: float) -> tuple[list[CargaViaje], dict[str, float]]:
+    viajes, kg_llegada = [], {}
+    for k in range(1, len(s.viajes) + 1):
+        paradas = [x for x in s.plan.paradas if x.viaje == k]
+        pmfs = [distribucion(x.id, x.llegada) for x in paradas]
+        for x, p in zip(paradas, pmfs):
+            kg_llegada[x.id] = momentos(p, capacidad)[0]
+        viajes.append(CargaViaje(
+            viaje=k, contenedores=[x.id for x in paradas],
+            kg_esperados=sum(kg_llegada[x.id] for x in paradas),
+            kg_p95=cuantil_carga(pmfs, capacidad, 1.0 - alfa) if alfa > 0 else float("nan"),
+            prob_exceso=prob_exceso(pmfs, capacidad, carga_util),
+        ))
+    return viajes, kg_llegada
+
+
+def resolver(p: Problema, resolutor: Callable[[Problema], Solucion], distribucion: Distribucion,
+             capacidad: float, carga_util: float, alfa: float) -> ResultadoCarga:
+    """Resuelve con la carga equivalente y comprueba cada viaje con la distribución exacta a la
+    hora real de llegada. Si algún viaje pasa de α, baja la carga útil equivalente lo que le
+    sobra al peor viaje (en su percentil 1 − α) y vuelve a resolver."""
+    avisos: list[str] = []
+    for it in range(1, MAX_ITERACIONES + 1):
+        s = resolutor(p)
+        viajes, kg_llegada = comprobar(s, distribucion, capacidad, carga_util, alfa)
+        peor = max(viajes, key=lambda v: v.prob_exceso, default=None)
+        if peor is None or peor.prob_exceso <= alfa + 1e-9:
+            return ResultadoCarga(s, p, viajes, kg_llegada, it, carga_util, avisos)
+        exceso = max(peor.kg_p95 - carga_util, 1.0)
+        p = replace(p, residuo=replace(p.residuo, carga_util_kg=p.residuo.carga_util_kg - exceso))
+    avisos.append(f"el viaje {peor.viaje} supera la carga útil con probabilidad {peor.prob_exceso:.3f}")
+    return ResultadoCarga(s, p, viajes, kg_llegada, MAX_ITERACIONES, carga_util, avisos)
+
+
+# --- ¿son independientes los contenedores? ------------------------------------------------------
+
+def correlacion_intraclase(valores: pd.Series, grupos: pd.Series) -> float:
+    """Correlación media entre observaciones del mismo grupo (ANOVA de un factor)."""
+    df = pd.DataFrame({"v": valores.to_numpy(float), "g": grupos.to_numpy()}).dropna()
+    g = df.groupby("g")["v"]
+    k, m = g.size(), g.mean()
+    n, a = len(df), len(k)
+    if a < 2 or n <= a:
+        return float("nan")
+    msb = float((k * (m - df["v"].mean()) ** 2).sum()) / (a - 1)
+    msw = float(((df["v"] - df["g"].map(m)) ** 2).sum()) / (n - a)
+    k0 = (n - float((k**2).sum()) / n) / (a - 1)
+    return (msb - msw) / (msb + (k0 - 1) * msw)
+
+
+def correlacion_subidas_sensores(lecturas: pd.DataFrame, historico: pd.DataFrame) -> dict[str, float]:
+    """Subidas diarias de cada contenedor, sin recogida y lejos de 0 y 100, quitando su media y el
+    efecto del día de la semana: ¿se mueven juntas las de distintos contenedores el mismo día?"""
+    tabla = lecturas.assign(dia=lecturas["fecha_hora"].dt.normalize()).pivot(
+        index="dia", columns="id", values="nivel_pct")
+    recogidas = set(zip(historico["id"], historico["fecha"]))
+    filas = []
+    for i in tabla.columns:
+        y = tabla[i].to_numpy()
+        for t in range(1, len(y)):
+            a, b = y[t - 1], y[t]
+            if np.isnan(a) or np.isnan(b) or a < 8 or b > 92 or (i, tabla.index[t]) in recogidas:
+                continue
+            filas.append((i, i[:3], tabla.index[t], b - a))
+    s = pd.DataFrame(filas, columns=["id", "tipo", "dia", "subida"])
+    s["dds"] = s["dia"].dt.day_of_week
+    media_tipo = s.groupby("tipo")["subida"].transform("mean")
+    esperada = (s.groupby("id")["subida"].transform("mean")
+                * s.groupby(["tipo", "dds"])["subida"].transform("mean") / media_tipo)
+    s["residuo"] = s["subida"] - esperada
+    return {t: correlacion_intraclase(g["residuo"], g["dia"]) for t, g in s.groupby("tipo")}
+
+
+def correlacion_recogidas(validacion: pd.DataFrame) -> dict[str, float]:
+    """Residuos (log kg pesados / previstos) de las recogidas posteriores al corte, agrupados por
+    día: ¿se desvían a la vez los contenedores recogidos el mismo día?"""
+    v = validacion[(~validacion["desbordado"]) & validacion["kg"].notna()]
+    v = v.assign(residuo=np.log(v["kg"] / v["kg_previstos"]))
+    return {t: correlacion_intraclase(g["residuo"], g["fecha"]) for t, g in v.groupby("tipo")}

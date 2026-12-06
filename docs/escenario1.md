@@ -47,9 +47,9 @@ salen tres probabilidades:
 | $P^{no}$ | desbordado antes de la siguiente ruta si hoy no se recoge |
 | $P^{si}$ | desborde nuevo aunque se recoja hoy: antes de que llegue el camión (3 h después de la lectura) o al volver a llenarse tras vaciarlo |
 
-**Kg.** Los kg esperados son el nivel medio a la llegada del camión por la capacidad. Para la carga del
-vehículo se usa el **percentil 90** de cada contenedor, sin pasar de su capacidad. Los indicadores dan
-los kg esperados.
+**Kg.** De la misma distribución salen la media y la desviación típica de los kg a la llegada del
+camión. Con ellas se exige que cada viaje quepa en el vehículo con un 95 % de probabilidad, comprobado
+a la hora real de llegada a cada contenedor ([modelo de rutas](modelo_rutas.md#carga-con-kg-inciertos)).
 
 ## 3. Regla de decisión y coste
 
@@ -67,7 +67,7 @@ Era la decisión abierta del escenario. Se compararon dos políticas el mismo d�
 | Textil, 23/11 | Contenedores | Km | Fin | Ruta | Desbordes nuevos esperados | Coste total esperado |
 |---|---:|---:|---:|---:|---:|---:|
 | Solo coste (se recogen los ya desbordados y lo que compense) | 8 | 21,0 | 10:18 | 57,23 € | 0,74 | 79,32 € |
-| **Riesgo máximo 7 %** | 12 | 38,1 | 11:23 | 87,15 € | 0,19 | 92,96 € |
+| **Riesgo máximo 7 %** | 12 | 33,4 | 11:12 | 81,29 € | 0,19 | 87,11 € |
 
 En aceite las dos coinciden: 4 contenedores, 21,3 km, fin a las 09:22, 34,30 €.
 
@@ -82,12 +82,12 @@ Se elige el 7 % por cuatro motivos:
    (1,40 € / 20 €). Por debajo, ni siquiera compensa parar al pasar por delante.
 3. **Los 30 € por desborde se quedan cortos.** Cuentan limpieza, quejas y material, pero no el riesgo
    para la concesión del espacio público por parte del ayuntamiento, que es lo que más preocupa a la
-   entidad. Con el 7 % la ruta cuesta 29,92 € más y se evitan 0,54 desbordes esperados. Elegirla
-   equivale a valorar cada desborde en unos 55 € en lugar de 30.
+   entidad. Con el 7 % la ruta cuesta 24,07 € más y se evitan 0,54 desbordes esperados. Elegirla
+   equivale a valorar cada desborde en unos 44 € en lugar de 30.
 4. **Que la ruta valga para todo.** Con el 7 % se planifica siempre igual, tanto si el camión va lleno
    como si va vacío, y el resultado es fácil de explicar al conductor y a la delegada.
 
-El precio de la decisión se presenta tal cual: **cumplir la regla 4 cuesta 13,64 € más ese día en
+El precio de la decisión se presenta tal cual: **cumplir la regla 4 cuesta 7,78 € más ese día en
 textil.** El análisis de sensibilidad (paso 6) dirá a partir de qué valor del desborde se justifica.
 
 ## 4. Resultado del 23/11/2026
@@ -96,10 +96,12 @@ textil.** El análisis de sensibilidad (paso 6) dirá a partir de qué valor del
 |---|---:|---:|
 | Contenedores | 12 | 4 |
 | Viajes | 2 | 1 |
-| Km | 38,1 | 21,3 |
-| Hora de fin, descargado | 11:23 | 09:22 |
-| Kg esperados | 2.307 | 390 |
-| Coste de la ruta | 87,15 € | 34,30 € |
+| Km | 33,4 | 21,3 |
+| Hora de fin, descargado | 11:12 | 09:22 |
+| Kg esperados | 2.309 | 390 |
+| Kg por viaje: esperados / percentil 95 | 947 / 972 y 1.362 / 1.390 | 390 / 402 |
+| Probabilidad de que un viaje no quepa | 1,2 % como mucho | 0 % |
+| Coste de la ruta | 81,29 € | 34,30 € |
 | Desbordes ya ocurridos a las 06:00 | 4,77 | 1,00 |
 | Desbordes nuevos esperados | 0,19 | 0,04 |
 | Óptimo demostrado | sí | sí |

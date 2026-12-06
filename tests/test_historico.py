@@ -159,7 +159,9 @@ def test_estimaciones_del_dia(res, datos):
     for col in ("p_ya", "p_no", "p_si", "p_evitable"):
         assert est[col].between(0, 1).all(), col
     assert (est["p_no"] >= est["p_ya"]).all()
-    assert (est["kg_plan"] >= est["kg_esperado"] - 1e-6).all()
+    capacidad = est["tipo"].map({"TEX": 220.0, "ACE": 130.0})
+    assert (est["kg_esperado"] <= capacidad + 1e-9).all() and (est["kg_desv"] > 0).all()
+    assert (est["kg_desv"] <= capacidad / 2 + 1e-9).all()
     assert est["lectura"].isna().all()                          # ninguna lectura
     ultimo = datos.historico.groupby("id")["fecha"].max()
     assert (pd.to_datetime(est["ultimo_vaciado"]) == ultimo.reindex(est.index)).all()

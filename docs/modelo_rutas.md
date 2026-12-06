@@ -11,7 +11,8 @@ probabilidades de desborde de cada contenedor ([escenario1.md](escenario1.md) y
 |---|---|---:|---:|
 | $N$, $0$ | Contenedores y base | | |
 | $d_{ij}$ | Distancia entre $i$ y $j$ (km) | matriz | matriz |
-| $q_i$ | Kg para planificar la carga: percentil 90 de los kg de $i$ al llegar el camión | | |
+| $\mu_i$, $\sigma_i$ | Media y desviación típica de los kg de $i$ al llegar el camión | | |
+| $\alpha$ | Riesgo máximo de que un viaje no quepa en el vehículo | 5 % | 5 % |
 | $P_i^{no}$ | Probabilidad de que $i$ esté desbordado antes de la siguiente ruta si hoy no se recoge | | |
 | $P_i$ | Desbordes nuevos que evita recogerlo hoy: $P_i^{no} - P_i^{ya} - P_i^{si}$ | | |
 | $Q$ | Carga útil (kg) | 1.400 | 600 |
@@ -49,7 +50,7 @@ a llenarse).
 | Una visita como mucho | $\sum_v y_{iv} \le 1$ |
 | Cada viaje es un ciclo desde la base | $\sum_j x_{ijv} = \sum_j x_{jiv} = y_{iv}$, $\;\sum_j x_{0jv} = u_v$, sin subciclos |
 | Viajes usados en orden | $u_{v} \le u_{v-1}$ |
-| Carga | $\sum_i q_i\,y_{iv} \le Q$ |
+| Carga | $P\big(\sum_i K_i\,y_{iv} > Q\big) \le \alpha$; en el modelo, $\sum_i w_i\,y_{iv} \le Q - z_\alpha c/2$ (ver abajo) |
 | Jornada | $\sum_v D_v < 420$, con $D_v = \tau\sum_{ij} d_{ij}x_{ijv} + s\sum_i y_{iv} + \delta u_v$ |
 | Horas | $S_{v} \ge S_{v-1} + D_{v-1}$; si $x_{0jv}=1$, $t_j \ge S_v + \tau d_{0j}$; si $x_{ijv}=1$, $t_j \ge t_i + s + \tau d_{ij}$ |
 | Ventana del Centro | $t_i + s \le 180$ para $i \in R$ (vaciado terminado a las 11:00) |
@@ -70,12 +71,65 @@ $2{,}10/30 = 7\,\%$ en textil y $1{,}40/20 = 7\,\%$ en aceite.
 
 **2. Tope de viajes.** Si dos viajes consecutivos caben juntos en el vehículo, unirlos ahorra km y una
 descarga y adelanta todo lo posterior. Por tanto, en un óptimo dos viajes consecutivos suman más de
-$Q$, y con $K$ viajes se cumple $\lfloor K/2 \rfloor Q < \sum_i q_i$.
+la carga útil, y con $K$ viajes se cumple $\lfloor K/2 \rfloor (Q - z_\alpha c/2) < \sum_i w_i$.
 
 **3. Relajación de la ventana.** Sin la ventana del Centro, el orden y el sentido de los viajes no
 cambian el coste, lo que permite eliminar soluciones equivalentes. Se resuelve primero así; si algún
 orden y sentido cumple la ventana, la solución es óptima también para el problema completo. Si no, se
 resuelve el modelo con horas.
+
+## Carga con kg inciertos
+
+Los kg $K_i$ de cada contenedor no se conocen hasta que se vacía; solo su distribución. El enunciado
+pide que ningún viaje supere la carga útil. Garantizarlo siempre obligaría a contar cada contenedor como
+lleno (220 o 130 kg), así que se exige con una probabilidad: $P(\sum_{i \in v} K_i > Q) \le \alpha$.
+
+**Independencia.** La suma se calcula con los contenedores independientes. Se ha comprobado con los
+datos: la correlación entre contenedores del mismo día es −0,03 y −0,05 en los residuos de las
+recogidas del histórico (textil y aceite) y 0,007 y 0,024 en las subidas diarias de los sensores.
+
+**Restricción lineal.** Con la aproximación normal de la suma, un viaje cabe si
+$\sum \mu_i + z_\alpha\sqrt{\sum \sigma_i^2} \le Q$, con $z_{5\%} = 1{,}645$. La raíz no es lineal,
+pero queda por debajo de su tangente: $\sqrt{S} \le (S + c^2)/(2c)$ para cualquier $c > 0$. Por tanto
+basta con
+
+$$
+\sum_{i \in v} w_i \le Q - z_\alpha\,\frac{c}{2}, \qquad w_i = \mu_i + z_\alpha\,\frac{\sigma_i^2}{2c}.
+$$
+
+Es una condición suficiente, y casi exacta si $c$ es la desviación típica de un viaje lleno (se toma la
+de los contenedores más cargados hasta llenar uno). El motor recibe $w_i$ como kg y
+$Q - z_\alpha c/2$ como carga útil, sin más cambios.
+
+**Comprobación exacta.** Con la ruta hecha, se calcula la distribución de la carga de cada viaje
+(convolución de las de cada contenedor) **a la hora real a la que llega el camión** a cada uno. Si algún
+viaje pasa de $\alpha$, se reduce la carga útil equivalente y se resuelve otra vez. La hoja de ruta da
+al conductor la carga acumulada, el percentil 95 de cada viaje y el margen que queda.
+
+### Por qué un 5 %
+
+Si un viaje no cabe, el conductor vuelve a la base a descargar y sigue. De media cuesta **23,61 €**
+en textil (como mucho 32,33 €) y 52 minutos; en aceite, 19,70 € y 47 minutos. No es un desborde en la
+calle, pero el retraso puede hacer que se pase la ventana del Centro o el final de la jornada.
+
+| Ruta de textil del 23/11 | Con sensores | Sin sensores |
+|---|---:|---:|
+| Cada contenedor lleno (garantía total) | 87,15 €, 2 viajes | 101,30 €, 3 viajes |
+| Suma de percentiles 90 (lo que se hacía antes) | 87,15 €, 2 viajes | 100,93 €, 3 viajes |
+| $\alpha$ = 1 % | 87,15 € | 92,97 € |
+| **$\alpha$ = 5 %** | **81,29 €** (riesgo real 1,2 %) | **92,97 €** (0,4 %) |
+| $\alpha$ = 10 % | 81,29 € | 88,33 € (8 %) |
+
+En aceite, contar los contenedores llenos obligaría a dos viajes sin sensores: 51,49 € frente a 35,76 €.
+
+- **Bajar al 1 %** cuesta 5,86 € más con sensores para quitar un riesgo del 1,2 %, que como mucho
+  ahorra 0,39 € de descarga extra (1,2 % de 32,33 €). No compensa.
+- **Subir al 10 %** ahorra 4,64 € sin sensores, pero con un 8 % de probabilidad de una descarga extra
+  y casi una hora de retraso. La ganancia esperada es de unos 2 €, y la carga deja de ser una
+  restricción que se cumple casi siempre.
+- **Con el 5 %**, el coste esperado de una descarga extra es como mucho 1,62 € por viaje (5 % de
+  32,33 €), y en la práctica mucho menos: los viajes del 23/11 quedan en el 1,2 % y el 0,4 %. Es además
+  un nivel habitual en los problemas de rutas con demanda incierta.
 
 ## Métodos
 

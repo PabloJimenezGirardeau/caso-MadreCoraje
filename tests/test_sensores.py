@@ -75,7 +75,7 @@ def test_filtro_recupera_un_ritmo_conocido():
 
 def test_estimacion_es_coherente():
     e = S.Estimacion("X", 90.0, 90.0, 5.0, p_ya=0.2, p_no=0.9, p_si=0.1,
-                     kg_esperado=1.0, kg_plan=1.0, dias_hasta_lleno=2.0)
+                     kg_esperado=1.0, kg_desv=1.0, dias_hasta_lleno=2.0)
     assert e.p_evitable == pytest.approx(0.6)
     assert S.Estimacion("X", 0, 0, 0, 0.5, 0.5, 0.2, 0, 0, 0).p_evitable == 0.0
 
@@ -113,9 +113,9 @@ def test_estimaciones_de_los_90_contenedores(resultado, datos):
     for col in ("p_ya", "p_no", "p_si"):
         assert est[col].between(0, 1).all()
     assert (est["p_no"] >= est["p_ya"] - 1e-9).all()
-    assert (est["kg_plan"] >= est["kg_esperado"] - 1e-6).all()
     capacidad = est["tipo"].map({"TEX": 220.0, "ACE": 130.0})
-    assert (est["kg_plan"] <= capacidad + 1e-9).all()
+    assert (est["kg_esperado"] <= capacidad + 1e-9).all() and (est["kg_desv"] >= 0).all()
+    assert (est["kg_desv"] <= capacidad / 2 + 1e-9).all()        # cota de cualquier variable en [0, capacidad]
 
 
 def test_lectura_que_falta_no_se_toma_como_vacio(resultado):

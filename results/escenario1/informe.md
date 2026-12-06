@@ -6,22 +6,24 @@ Riesgo máximo: 7 %. Se recoge todo contenedor con más probabilidad que esa de 
 |---|---:|---:|
 | Contenedores recogidos | 12 | 4 |
 | Viajes | 2 | 1 |
-| Km | 38,1 | 21,3 |
-| Hora de fin (descargado) | 11:23 | 09:22 |
-| Kg esperados | 2.307 | 390 |
-| Coste de la ruta (€) | 87,15 | 34,30 |
+| Km | 33,4 | 21,3 |
+| Hora de fin (descargado) | 11:12 | 09:22 |
+| Kg esperados | 2.309 | 390 |
+| Kg por viaje: esperados / percentil 95 | 947 / 972 · 1.362 / 1.390 | 390 / 402 |
+| Probabilidad de que un viaje no quepa (máx.) | 1,2 % | 0,0 % |
+| Coste de la ruta (€) | 81,29 | 34,30 |
 | Desbordes ya ocurridos a las 06:00 | 4,77 | 1,00 |
 | Desbordes nuevos esperados | 0,19 | 0,04 |
-| Coste total esperado (€) | 92,96 | 35,14 |
+| Coste total esperado (€) | 87,11 | 35,14 |
 | Óptimo demostrado | sí | sí |
 | Aplazados | ninguno | ninguno |
 
 ## Textil: viajes
 
-- Viaje 1: TEX-007 → TEX-008 → TEX-030 → TEX-023 → TEX-025 → TEX-028
-- Viaje 2: TEX-060 → TEX-059 → TEX-040 → TEX-044 → TEX-005 → TEX-042
+- Viaje 1: TEX-060 → TEX-059 → TEX-040 → TEX-044 → TEX-042
+- Viaje 2: TEX-028 → TEX-025 → TEX-023 → TEX-030 → TEX-008 → TEX-007 → TEX-005
 
-Recogiendo solo los ya desbordados y lo que compense en coste se recogerían 8 contenedores, con un coste total esperado de 79,32 € y 0,74 desbordes nuevos esperados. Con el riesgo máximo: 92,96 € y 0,19.
+Recogiendo solo los ya desbordados y lo que compense en coste se recogerían 8 contenedores, con un coste total esperado de 79,32 € y 0,74 desbordes nuevos esperados. Con el riesgo máximo: 87,11 € y 0,19.
 
 ## Aceite: viajes
 

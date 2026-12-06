@@ -13,10 +13,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from . import escenario1, historico
+from . import carga, escenario1, historico
 from .config import Config, Residuo
 from .datos import Datos
-from .rutas.cpsat import resolver_exacto
 from .rutas.heuristica import resolver_heuristica
 from .rutas.problema import Solucion
 
@@ -37,6 +36,9 @@ class Escenario2:
     sensores: dict[str, dict]
     sensores_por_contenedor: pd.DataFrame
     comparacion: dict[str, dict]
+    problemas: dict = None                     # con la carga útil equivalente con que se resolvió
+    cargas: dict = None                        # carga.ResultadoCarga por residuo
+    correlacion_contenedores: dict = None      # residuos de recogidas del mismo día
 
 
 # --- comprobación con los sensores (mejora 2) -----------------------------------------------
@@ -133,8 +135,26 @@ def validar_con_sensores(res: historico.ResultadoHistorico, datos: Datos, cfg: C
 
 # --- plan del día ---------------------------------------------------------------------------
 
+def distribucion_historico(res: historico.ResultadoHistorico, tipo: str, cfg: Config) -> carga.Distribucion:
+    """Nivel de cada contenedor a la hora real de llegada del camión, con el modelo del histórico."""
+    m = res.modelos[tipo]
+    ultimo = res.estimaciones["ultimo_dia"]
+    nominal = cfg.planificacion.hora_lectura + 60 * cfg.planificacion.horas_hasta_recogida
+    d0 = historico.dia(cfg.fecha_plan)
+    memoria: dict = {}
+
+    def f(i: str, minuto: float) -> np.ndarray:
+        clave = (i, round(minuto))
+        if clave not in memoria:
+            memoria[clave] = historico.distribucion_llegada(m, i, float(ultimo[i]), d0 + (minuto - nominal) / 1440,
+                                                            m.calendario)
+        return memoria[clave]
+    return f
+
+
 def curva_riesgo(est: pd.DataFrame, datos: Datos, residuo: Residuo, cfg: Config,
-                 est_sensores: pd.DataFrame | None, plan: Solucion) -> list[dict]:
+                 est_sensores: pd.DataFrame | None, plan: carga.ResultadoCarga,
+                 dist: carga.Distribucion) -> list[dict]:
     """Coste y desbordes con distintos riesgos máximos (el enunciado permite aceptar riesgo).
 
     Con el riesgo del plan se reutiliza la solución exacta; con los demás, la heurística
@@ -143,10 +163,12 @@ def curva_riesgo(est: pd.DataFrame, datos: Datos, residuo: Residuo, cfg: Config,
     base = escenario1.crear_problema(est, datos, residuo, cfg, cfg.escenario2.riesgo_max)
     for riesgo in cfg.escenario2.riesgos_curva:
         if abs(riesgo - cfg.escenario2.riesgo_max) < 1e-12:
-            s = plan
+            rc = plan
         else:
-            s = resolver_heuristica(replace(base, riesgo_max=riesgo), iteraciones=60)
-        k = escenario1.indicadores(s, est, residuo)
+            rc = escenario1.resolver(replace(base, riesgo_max=riesgo), residuo, cfg, dist,
+                                     lambda p: resolver_heuristica(p, iteraciones=60))
+        s = rc.solucion
+        k = escenario1.indicadores(s, est, residuo, rc)
         fila = {"tipo": residuo.tipo, "riesgo_max": riesgo, "metodo": s.metodo, "contenedores": k["contenedores"],
                 "viajes": k["viajes"], "km": k["km"], "hora_fin": k["hora_fin"], "coste_ruta": k["coste_ruta"],
                 "desbordes_nuevos_esperados": k["desbordes_nuevos_esperados"],
@@ -197,15 +219,17 @@ def ejecutar(datos: Datos, cfg: Config, e1: escenario1.Escenario1 | None = None)
     est = res.estimaciones
     est_s = e1.contenedores if e1 is not None else None
     riesgo = cfg.escenario2.riesgo_max
-    soluciones, kpis, kpis_s, hojas, curva = {}, {}, {}, {}, []
+    soluciones, kpis, kpis_s, hojas, curva, problemas, cargas = {}, {}, {}, {}, [], {}, {}
     for tipo, residuo in cfg.residuos.items():
+        dist = distribucion_historico(res, tipo, cfg)
         p = escenario1.crear_problema(est, datos, residuo, cfg, riesgo)
-        soluciones[tipo] = resolver_exacto(p)
-        kpis[tipo] = escenario1.indicadores(soluciones[tipo], est, residuo)
+        rc = escenario1.resolver(p, residuo, cfg, dist)
+        soluciones[tipo], problemas[tipo], cargas[tipo] = rc.solucion, rc.problema, rc
+        kpis[tipo] = escenario1.indicadores(rc.solucion, est, residuo, rc)
         if est_s is not None:
-            kpis_s[tipo] = escenario1.indicadores(soluciones[tipo], est_s, residuo)
-        hojas[tipo] = escenario1.hoja_de_ruta(soluciones[tipo], p, datos, est)
-        curva += curva_riesgo(est, datos, residuo, cfg, est_s, soluciones[tipo])
+            kpis_s[tipo] = escenario1.indicadores(rc.solucion, est_s, residuo)
+        hojas[tipo] = escenario1.hoja_de_ruta(rc.solucion, rc.problema, datos, est, rc)
+        curva += curva_riesgo(est, datos, residuo, cfg, est_s, rc, dist)
 
     sensores, por_contenedor = validar_con_sensores(res, datos, cfg)
     errores_kg = res.validacion_recogidas.assign(err=lambda d: (d["kg_previstos"] - d["kg"]).abs()).groupby("id").agg(
@@ -235,6 +259,8 @@ def ejecutar(datos: Datos, cfg: Config, e1: escenario1.Escenario1 | None = None)
         indicadores=kpis, indicadores_sensores=kpis_s, hojas=hojas, curva=pd.DataFrame(curva),
         sensores=sensores, sensores_por_contenedor=por_contenedor,
         comparacion=comparar(est, e1, soluciones) if e1 is not None else {},
+        problemas=problemas, cargas=cargas,
+        correlacion_contenedores=carga.correlacion_recogidas(res.validacion_recogidas),
     )
 
 
@@ -330,6 +356,9 @@ def informe(r: Escenario2) -> str:
         ("Km", lambda x: _num(x["km"], 1)),
         ("Hora de fin (descargado)", lambda x: x["hora_fin"]),
         ("Kg esperados", lambda x: _num(x["kg_esperados"])),
+        ("Kg por viaje: esperados / percentil 95",
+         lambda x: " · ".join(f"{_num(a)} / {_num(b)}" for a, b in zip(x["kg_esperados_por_viaje"], x["kg_p95_por_viaje"]))),
+        ("Probabilidad de que un viaje no quepa (máx.)", lambda x: _pct(x["prob_exceso_max"], 1)),
         ("Coste de la ruta (€)", lambda x: _num(x["coste_ruta"], 2)),
         ("Desbordes nuevos esperados (modelo)", lambda x: _num(x["desbordes_nuevos_esperados"], 2)),
         ("Coste total esperado (€)", lambda x: _num(x["coste_total_esperado"], 2)),
@@ -393,14 +422,17 @@ def guardar(r: Escenario2, carpeta: Path) -> None:
         "indicadores": r.indicadores, "indicadores_segun_sensores": r.indicadores_sensores,
         "viajes": {t: s.viajes for t, s in r.soluciones.items()},
         "comparacion_escenario1": r.comparacion,
+        "correlacion_recogidas_entre_contenedores": r.correlacion_contenedores,
         "canibalizacion": res.canibalizacion.to_dict("records"),
     }
-    (carpeta / "resumen.json").write_text(json.dumps(_json(resumen), ensure_ascii=False, indent=2), encoding="utf-8")
-    (carpeta / "informe.md").write_text(informe(r), encoding="utf-8")
-    r.contenedores.round(4).to_csv(carpeta / "contenedores.csv", index_label="id")
-    r.curva.round(4).to_csv(carpeta / "curva_riesgo.csv", index=False)
-    res.seleccion.round(4).to_csv(carpeta / "seleccion_modelo.csv", index=False)
+    (carpeta / "resumen.json").write_text(json.dumps(_json(resumen), ensure_ascii=False, indent=2) + "\n",
+                                          encoding="utf-8", newline="\n")
+    (carpeta / "informe.md").write_text(informe(r), encoding="utf-8", newline="\n")
+    csv = {"lineterminator": "\n"}
+    r.contenedores.round(4).to_csv(carpeta / "contenedores.csv", index_label="id", **csv)
+    r.curva.round(4).to_csv(carpeta / "curva_riesgo.csv", index=False, **csv)
+    res.seleccion.round(4).to_csv(carpeta / "seleccion_modelo.csv", index=False, **csv)
     res.validacion_recogidas.assign(fecha=res.validacion_recogidas["fecha"].dt.date).round(4).to_csv(
-        carpeta / "validacion_recogidas.csv", index=False)
+        carpeta / "validacion_recogidas.csv", index=False, **csv)
     for t, h in r.hojas.items():
-        h.to_csv(carpeta / f"hoja_de_ruta_{t}.csv", index=False)
+        h.to_csv(carpeta / f"hoja_de_ruta_{t}.csv", index=False, **csv)

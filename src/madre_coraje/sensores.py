@@ -290,8 +290,8 @@ class Estimacion:
     p_ya: float              # ya desbordado a la hora de la lectura
     p_no: float              # desbordado antes de la siguiente ruta si hoy NO se recoge
     p_si: float              # desborde nuevo aunque se recoja hoy (antes de llegar o al rellenarse)
-    kg_esperado: float
-    kg_plan: float           # cuantil para planificar la carga
+    kg_esperado: float       # a la hora prevista de llegada del camión
+    kg_desv: float           # su desviación típica (para la carga de cada viaje)
     dias_hasta_lleno: float
 
     @property
@@ -300,9 +300,20 @@ class Estimacion:
         return max(0.0, self.p_no - self.p_ya - self.p_si)
 
 
+def a_niveles(b: np.ndarray) -> np.ndarray:
+    """Distribución en la rejilla G → probabilidades de los niveles 0..100 (100 = lleno)."""
+    return np.append(b[:LLENO], b[LLENO:].sum())
+
+
+def distribucion_llegada(aj: Ajuste, i: str, origen: pd.Timestamp, horas: float) -> np.ndarray:
+    """Nivel `horas` después de la lectura del día `origen`, en los niveles 0..100."""
+    activos = [(w, r, b) for w, r, b in zip(aj.pesos[i], RITMOS, aj.estados[i]) if w > PESO_MINIMO]
+    total = sum(w for w, _, _ in activos)
+    return a_niveles(sum(w * proyectar(b, r, aj.cv, aj.dias, origen, max(horas, 0.0)) for w, r, b in activos) / total)
+
+
 def estimar_contenedor(aj: Ajuste, i: str, lectura: float, origen: pd.Timestamp,
-                       horas_horizonte: float, horas_recogida: float, capacidad: float,
-                       cuantil_carga: float) -> Estimacion:
+                       horas_horizonte: float, horas_recogida: float, capacidad: float) -> Estimacion:
     activos = [(w, r, b) for w, r, b in zip(aj.pesos[i], RITMOS, aj.estados[i]) if w > PESO_MINIMO]
     total = sum(w for w, _, _ in activos)
     ahora = sum(w * b for w, _, b in activos) / total
@@ -317,11 +328,13 @@ def estimar_contenedor(aj: Ajuste, i: str, lectura: float, origen: pd.Timestamp,
     p_antes = max(0.0, float(llegada[LLENO:].sum()) - p_ya)
     ritmo = aj.ritmo(i) * float(aj.dias.mean())
     nivel = nivel_medio(ahora)
+    kg = np.minimum(G, LLENO) / 100.0 * capacidad
+    kg_medio = float(llegada @ kg)
     return Estimacion(
         id=i, lectura=lectura, nivel=nivel, ritmo=ritmo, p_ya=p_ya,
         p_no=float(final[LLENO:].sum()), p_si=min(1.0, p_antes + float(relleno)),
-        kg_esperado=nivel_medio(llegada) / 100.0 * capacidad,
-        kg_plan=cuantil(llegada, cuantil_carga) / 100.0 * capacidad,
+        kg_esperado=kg_medio,
+        kg_desv=math.sqrt(max(0.0, float(llegada @ kg**2) - kg_medio**2)),
         dias_hasta_lleno=max(0.0, (LLENO - nivel) / ritmo) if ritmo > 0 else float("inf"),
     )
 
@@ -358,7 +371,7 @@ def estimar(datos: Datos, cfg: Config) -> ResultadoSensores:
                 raise ValueError(f"{i}: la última lectura no es del {origen.date()}")
             e = estimar_contenedor(aj, i, float(s.lecturas[-1]), origen, horizonte,
                                    cfg.planificacion.horas_hasta_recogida,
-                                   residuo.capacidad_contenedor_kg, cfg.planificacion.cuantil_carga)
+                                   residuo.capacidad_contenedor_kg)
             filas.append({**e.__dict__, "tipo": tipo, "p_evitable": e.p_evitable,
                           "horizonte_h": horizonte})
     tabla = pd.DataFrame(filas).set_index("id")

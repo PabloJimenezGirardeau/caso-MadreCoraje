@@ -43,7 +43,10 @@ lecturas_perdidas = 0.02
 [planificacion]
 hora_lectura = "06:00"             # hora de las lecturas de los sensores
 horas_hasta_recogida = 3.0         # de la lectura a la llegada del camión, para estimar los kg
-cuantil_carga = 0.90               # la carga se planifica con este cuantil de los kg de cada contenedor
+# Riesgo máximo de que los kg de un viaje no quepan en el vehículo (los kg de cada contenedor son
+# inciertos). Si pasa, el conductor vuelve a la base a descargar antes de tiempo: cuesta una
+# descarga y un desvío, no un desborde en la calle. Justificación en docs/modelo_rutas.md.
+riesgo_carga_viaje = 0.05
 
 [planificacion.dias_ruta]          # recogida dinámica del enunciado. Si hoy no se recoge, la siguiente
 TEX = ["lunes", "miércoles", "viernes"]   # oportunidad es el siguiente día de ruta (salida a las 08:00):
