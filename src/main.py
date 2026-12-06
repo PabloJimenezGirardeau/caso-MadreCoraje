@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import sys
 
-from madre_coraje import diagnostico, escenario1, escenario2, sensibilidad, simulacion
+from madre_coraje import diagnostico, escenario1, escenario2, front, sensibilidad, simulacion
 from madre_coraje.config import RAIZ, cargar_config
 from madre_coraje.datos import cargar_datos
 from madre_coraje.rutas import validacion_motor
@@ -14,6 +14,9 @@ RESULTADOS = RAIZ / "results"
 
 def main() -> None:
     rapido = "--rapido" in sys.argv[1:]
+    if "--front" in sys.argv[1:]:
+        print(f"Página de resultados actualizada: {pagina()}")
+        return
     cfg = cargar_config()
     datos = cargar_datos(cfg)
 
@@ -49,7 +52,16 @@ def main() -> None:
     sensibilidad.guardar(sens, cfg, carpeta)
     print(sensibilidad.informe(sens, cfg))
 
+    print("\nPaso 7. Página de resultados\n", flush=True)
+    print(f"Ábrela con doble clic: {pagina()}")
+
     print(f"\nResultados guardados en {RESULTADOS.relative_to(RAIZ).as_posix()}/")
+
+
+def pagina() -> str:
+    """Paso 7: junta results/ en front/datos.js. La página es front/index.html."""
+    front.ejecutar()
+    return (front.FRONT / "index.html").relative_to(RAIZ).as_posix()
 
 
 if __name__ == "__main__":

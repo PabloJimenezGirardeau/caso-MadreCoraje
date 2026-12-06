@@ -3,6 +3,7 @@
     python run.py            instala lo necesario, calcula y guarda los resultados (~16 min)
     python run.py --rapido   lo mismo, pero reutiliza las simulaciones guardadas del análisis de
                              sensibilidad si se hicieron con la misma configuración (~6 min)
+    python run.py --front    solo regenera los datos de la página (front/index.html) con lo que ya hay en results/
     python run.py --tests    instala lo necesario y pasa las pruebas
 
 La primera vez crea un entorno propio en .venv e instala requirements.txt; las
@@ -53,6 +54,8 @@ def main() -> int:
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     parser.add_argument("--tests", action="store_true", help="pasa las pruebas automáticas")
+    parser.add_argument("--front", action="store_true",
+                        help="solo regenera los datos de la página de resultados a partir de results/")
     parser.add_argument("--rapido", action="store_true",
                         help="reutiliza las simulaciones guardadas del análisis de sensibilidad")
     opciones = parser.parse_args()
@@ -61,7 +64,7 @@ def main() -> int:
     if opciones.tests:
         orden = [str(python), "-m", "pytest", "-q"]
     else:
-        orden = [str(python), "-X", "utf8", str(RAIZ / "src" / "main.py")] + (["--rapido"] if opciones.rapido else [])
+        orden = [str(python), "-X", "utf8", str(RAIZ / "src" / "main.py")] + (["--rapido"] if opciones.rapido else []) + (["--front"] if opciones.front else [])
     return subprocess.run(orden, cwd=RAIZ).returncode
 
 

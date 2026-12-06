@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recoger lo que está lleno · Madre Coraje, Jerez</title>
+<meta name="description" content="Rutas de recogida de textil y aceite para Madre Coraje en Jerez de la Frontera: resultados del proyecto.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..500&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+
+<header class="barra">
+  <a class="marca" href="#inicio">Madre Coraje <span>· Jerez</span></a>
+  <nav class="indice" aria-label="Secciones">
+    <a href="#diagnostico"><b>01</b> 2025</a>
+    <a href="#lunes"><b>02</b> El lunes 23</a>
+    <a href="#anio"><b>03</b> Un año</a>
+    <a href="#sensibilidad"><b>04</b> Sensibilidad</a>
+    <a href="#decision"><b>05</b> Decisión</a>
+  </nav>
+  <div class="residuo" role="group" aria-label="Residuo">
+    <button type="button" data-tipo="TEX" aria-pressed="true">Textil</button>
+    <button type="button" data-tipo="ACE" aria-pressed="false">Aceite</button>
+  </div>
+  <div class="progreso" aria-hidden="true"><i></i></div>
+</header>
+
+<main>
+
+<!-- PORTADA -->
+<section id="inicio" class="portada" data-parada>
+  <div class="portada-texto">
+    <p class="antetitulo">Logística inversa · Simulación · 4.º de Matemáticas, UAX</p>
+    <h1>Recoger lo que está lleno,<br><em>no lo que toca.</em></h1>
+    <p class="entradilla">
+      Madre Coraje recoge ropa y aceite usado en Jerez de la Frontera con rutas fijas por sectores.
+      Aquí se decide qué contenedores vaciar el lunes 23 de noviembre de 2026, con sensores y sin ellos,
+      y se simula un año entero para ver si los sensores compensan.
+    </p>
+    <dl class="cifras">
+      <div>
+        <dt>de las visitas de 2025 encontraron el contenedor de textil desbordado</dt>
+        <dd data-v="pct_desbordes_tex"></dd>
+      </div>
+      <div>
+        <dt>al año menos en textil al dejar las rutas fijas por rutas según el llenado</dt>
+        <dd data-v="ahorro_fijas_tex"></dd>
+      </div>
+      <div>
+        <dt>tendría que costar un desborde de textil para que los sensores compensen (hoy, 30&nbsp;€)</dt>
+        <dd data-v="umbral_desborde"></dd>
+      </div>
+    </dl>
+  </div>
+  <figure class="portada-mapa" aria-label="Los 90 contenedores y la base sobre el plano de Jerez">
+    <svg id="puntos-portada" role="img"></svg>
+    <figcaption>
+      <span><i class="clave clave-tex"></i>60 de textil</span>
+      <span><i class="clave clave-ace"></i>30 de aceite</span>
+      <span><i class="clave clave-base"></i>Base, Guadalcacín</span>
+    </figcaption>
+  </figure>
+  <a class="bajar" href="#diagnostico">Bajar para empezar <span aria-hidden="true">↓</span></a>
+</section>
+
+<!-- 01 DIAGNÓSTICO -->
+<section id="diagnostico" class="capitulo" data-parada>
+  <header class="cabecera">
+    <p class="numero">01</p>
+    <h2>2025: el camión pasa por calendario, <em>no por necesidad</em></h2>
+  </header>
+  <div class="columnas">
+    <div class="texto">
+      <p>
+        Con rutas fijas, cada sector se visita cada <span data-v="frecuencia"></span> días esté como esté.
+        En 2025 eso dio <span data-v="visitas"></span> visitas de <span data-v="nombre"></span>:
+        en <strong data-v="pct_desbordes"></strong> el contenedor ya se había desbordado, y en
+        <strong data-v="pct_casi_vacios"></strong> estaba casi vacío.
+      </p>
+      <p>
+        El problema no es la frecuencia media, es que trata igual a contenedores muy distintos.
+        Los <span data-v="n_peores"></span> que más desbordan acumulan el <strong data-v="pct_peores"></strong>
+        de los desbordes, mientras <span data-v="sin_desbordes"></span> contenedores que nunca desbordaron
+        se llevan el <span data-v="pct_visitas_sin_desbordes"></span> de las visitas.
+      </p>
+      <dl class="fichas">
+        <div><dt>Coste de rutas</dt><dd data-v="coste_rutas_2025"></dd></div>
+        <div><dt>Coste de desbordes</dt><dd data-v="coste_desbordes_2025"></dd></div>
+        <div><dt>Total por kg</dt><dd data-v="eur_kg_2025"></dd></div>
+      </dl>
+    </div>
+    <figure class="grafico" id="g-desbordes">
+      <figcaption>
+        <h3>Desbordes de 2025 por contenedor</h3>
+        <p>Cada barra es un contenedor, ordenados de más a menos desbordes.</p>
+      </figcaption>
+      <div class="lienzo"></div>
+    </figure>
+  </div>
+  <figure class="grafico ancho" id="g-meses">
+    <figcaption>
+      <h3>Lo que encuentra el camión, mes a mes</h3>
+      <p>Porcentaje de visitas de 2025 con el contenedor desbordado y casi vacío.</p>
+    </figcaption>
+    <div class="lienzo"></div>
+  </figure>
+</section>
+
+<!-- 02 EL LUNES 23 -->
+<section id="lunes" class="capitulo relato">
+  <header class="cabecera" data-parada>
+    <p class="numero">02</p>
+    <h2>Lunes 23 de noviembre: <em>qué recoger y en qué orden</em></h2>
+    <p class="intro">
+      Un camión para el textil, una furgoneta para el aceite, salida de la base a las 08:00 y vuelta antes
+      de las 15:00. El centro solo admite vehículos de 08:00 a 11:00. Baja para ver cómo se decide la ruta.
+    </p>
+  </header>
+
+  <div class="escenario">
+    <div class="pasos">
+      <article class="paso" data-paso="lecturas" data-parada>
+        <p class="etiqueta">06:00 · Las lecturas</p>
+        <h3>Cómo están los contenedores</h3>
+        <p>
+          Cada contenedor manda su nivel de llenado a las 06:00. El dibujo de cada uno es su nivel estimado.
+          <strong data-v="n_llenos"></strong> pasan del 90&nbsp;% y <span data-v="n_bajos"></span> no llegan a la mitad.
+        </p>
+        <p class="nota">El sensor se equivoca unos <span data-v="sigma"></span> puntos; el nivel es la lectura corregida con ese error.</p>
+      </article>
+
+      <article class="paso" data-paso="riesgo" data-parada>
+        <p class="etiqueta">La regla</p>
+        <h3>Se recoge lo que corre riesgo</h3>
+        <p>
+          Vaciar un contenedor más cuesta unos 2,10&nbsp;€ de desvío; dejar que desborde, 30&nbsp;€. Por eso se recoge
+          todo contenedor cuyo riesgo de desbordar antes de la siguiente ruta supere el <strong>7&nbsp;%</strong>.
+        </p>
+        <p>
+          Hoy son <strong data-v="n_e1"></strong>: <span data-v="n_ya"></span> probablemente ya están llenos
+          (en rojo) y el resto podría desbordar antes de la siguiente ruta.
+        </p>
+      </article>
+
+      <article class="paso" data-paso="ruta-con" data-parada>
+        <p class="etiqueta"><i class="clave clave-con"></i>Escenario 1 · Con sensores</p>
+        <h3>La ruta más barata que los recoge todos</h3>
+        <p>
+          El orden lo resuelve un modelo de programación entera (CP-SAT) que certifica el óptimo:
+          <span data-v="viajes_e1"></span>, volviendo a la base a descargar cuando el camión se llena,
+          y entrando al centro antes de las 11:00.
+        </p>
+        <dl class="fichas fichas-mapa">
+          <div><dt>Contenedores</dt><dd data-v="cont_e1"></dd></div>
+          <div><dt>Recorrido</dt><dd data-v="km_e1"></dd></div>
+          <div><dt>Vuelta</dt><dd data-v="fin_e1"></dd></div>
+          <div><dt>Coste esperado</dt><dd data-v="total_e1"></dd></div>
+        </dl>
+        <p class="nota">El coste total suma la ruta (km y conductor) y los desbordes que se esperan hasta la siguiente ruta.</p>
+      </article>
+
+      <article class="paso" data-paso="ruta-sin" data-parada>
+        <p class="etiqueta"><i class="clave clave-sin"></i>Escenario 2 · Sin sensores</p>
+        <h3>Sin lecturas, el nivel se estima con el histórico</h3>
+        <p>
+          Un modelo estadístico de cada contenedor (ritmo de llenado, estación, rachas) estima su nivel y su
+          incertidumbre. Con la misma regla del 7&nbsp;%, la ruta recoge <strong data-v="cont_e2"></strong>
+          contenedores en <span data-v="km_e2"></span>.
+        </p>
+        <p data-v="texto_coinciden"></p>
+      </article>
+
+      <article class="paso" data-paso="juicio" data-parada>
+        <p class="etiqueta">La prueba</p>
+        <h3>Juzgadas con lo que marcaban los sensores</h3>
+        <p>
+          Si la ruta sin sensores se evalúa con los niveles reales, sus desbordes esperados pasan de
+          <span data-v="desb_e2_modelo"></span> a <strong data-v="desb_e2_sensores"></strong>.
+          <span data-v="peor_olvidado"></span>
+        </p>
+        <div class="balanza" id="balanza"></div>
+        <p class="nota">Un solo día no decide la inversión: los sensores se pagan todo el año. Eso es el capítulo 03.</p>
+      </article>
+
+      <article class="paso" data-paso="reproducir" data-parada>
+        <p class="etiqueta">La mañana</p>
+        <h3>Las dos rutas, minuto a minuto</h3>
+        <p>
+          Cada vehículo sale a las 08:00, vacía cada contenedor (<span data-v="min_vaciado"></span> min),
+          descarga en la base cuando se llena y vuelve. Con el botón de debajo del mapa se para o se repite, y la
+          barra lleva a cualquier hora.
+        </p>
+        <p class="nota">El trazado une las paradas en línea recta; los kilómetros y tiempos del modelo son los de la matriz de distancias por carretera.</p>
+      </article>
+    </div>
+
+    <div class="mapa-fijo">
+      <div id="mapa" aria-label="Mapa de Jerez con los contenedores y las rutas"></div>
+      <div class="leyenda-mapa" id="leyenda-mapa"></div>
+      <div class="reproductor" id="reproductor">
+        <button type="button" id="play" aria-label="Reproducir la mañana">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path class="i-play" d="M4 2.5v11l9-5.5z"/><path class="i-pausa" d="M4 2.5h3v11H4zM9 2.5h3v11H9z"/></svg>
+        </button>
+        <span class="reloj" id="reloj">08:00</span>
+        <input type="range" id="tiempo" min="480" max="720" step="1" value="480" aria-label="Hora">
+        <span class="estado-ruta" id="estado-ruta"></span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 03 UN AÑO -->
+<section id="anio" class="capitulo" data-parada>
+  <header class="cabecera">
+    <p class="numero">03</p>
+    <h2>Un año simulado: <em>lo que de verdad ahorra</em></h2>
+  </header>
+  <div class="columnas">
+    <div class="texto">
+      <p>
+        Un día no basta para decidir una inversión. Se construye un mundo simulado de 365 días, calibrado con
+        el histórico de 2025 y con las lecturas de los sensores, y se repite <span data-v="replicas"></span>
+        veces. En cada réplica todas las políticas reciben exactamente la misma ropa y el mismo aceite.
+      </p>
+      <p>
+        Pasar de rutas fijas a rutas según el llenado ahorra <strong data-v="ahorro_fijas"></strong> al año en
+        <span data-v="nombre"></span>, y los desbordes bajan de <span data-v="desb_fijas"></span> a
+        <span data-v="desb_sin"></span>. Los sensores en todos los contenedores los bajan algo más, hasta
+        <span data-v="desb_con"></span>, pero cuestan <span data-v="coste_sensores"></span> al año.
+      </p>
+    </div>
+    <figure class="grafico" id="g-politicas">
+      <figcaption>
+        <h3>Coste total al año de cada política</h3>
+        <p>Media de las réplicas; la línea fina va del percentil 5 al 95.</p>
+      </figcaption>
+      <div class="lienzo"></div>
+    </figure>
+  </div>
+  <div class="columnas invertidas">
+    <figure class="grafico" id="g-parcial">
+      <figcaption>
+        <h3>¿Y si solo se sensorizan algunos?</h3>
+        <p>Coste con sensores menos coste sin sensores (€/año). Por debajo de cero, los sensores compensan.</p>
+      </figcaption>
+      <div class="lienzo"></div>
+    </figure>
+    <div class="texto">
+      <p>
+        Los sensores se ponen primero donde más valen: los contenedores con más desbordes y más visitas
+        que ahorrar. Los primeros valen más que los siguientes, así que la curva sube con cada sensor añadido.
+      </p>
+      <p data-v="texto_parcial"></p>
+    </div>
+  </div>
+</section>
+
+<!-- 04 SENSIBILIDAD -->
+<section id="sensibilidad" class="capitulo" data-parada>
+  <header class="cabecera">
+    <p class="numero">04</p>
+    <h2>¿Cuándo compensarían? <em>Lo que da la vuelta a la decisión</em></h2>
+  </header>
+  <div class="columnas">
+    <div class="texto">
+      <p>
+        La decisión depende de una diferencia: coste con sensores menos coste sin ellos. Se rehace la
+        simulación cambiando un parámetro cada vez (<span data-v="replicas_sens"></span> réplicas por valor)
+        y se mira cuánto la mueve.
+      </p>
+      <p data-v="texto_tornado"></p>
+    </div>
+    <figure class="grafico" id="g-tornado">
+      <figcaption>
+        <h3>Cuánto mueve cada parámetro la diferencia</h3>
+        <p>Con − sin sensores (€/año). Cada barra va del valor probado que la deja más baja al que la deja más alta.</p>
+      </figcaption>
+      <div class="lienzo"></div>
+    </figure>
+  </div>
+
+  <div class="columnas invertidas">
+    <figure class="grafico" id="g-desborde">
+      <figcaption>
+        <h3>Si un desborde costara más</h3>
+        <p>Con − sin sensores (€/año) según el coste de cada desborde. La franja es el rango entre réplicas.</p>
+      </figcaption>
+      <div class="lienzo"></div>
+    </figure>
+    <div class="texto">
+      <p data-v="texto_desborde"></p>
+      <p data-v="texto_concesion"></p>
+    </div>
+  </div>
+
+  <div class="simulador" id="simulador">
+    <div class="simulador-texto">
+      <h3>El precio del sensor decide cuántos</h3>
+      <p>
+        Mueve el precio de instalación. El coste anual de cada política se recalcula con las mismas réplicas
+        (el sensor se amortiza en <span data-v="vida"></span> años y paga <span data-v="cuota"></span> al mes).
+      </p>
+      <label class="deslizador">
+        <span>Instalación por sensor</span>
+        <output id="precio-salida">165&nbsp;€</output>
+        <input type="range" id="precio" min="0" max="250" step="5" value="165">
+      </label>
+      <p class="veredicto" id="veredicto" aria-live="polite"></p>
+    </div>
+    <figure class="grafico" id="g-precio">
+      <div class="lienzo"></div>
+      <div class="leyenda"><span><i style="background:var(--con)"></i>compensan los sensores</span><span><i style="background:var(--sin)"></i>mejor sin sensores</span></div>
+    </figure>
+  </div>
+
+  <div class="margen">
+    <div>
+      <h4>Contenedores que se llenan a la vez</h4>
+      <p data-v="texto_correlacion"></p>
+    </div>
+    <div>
+      <h4>El modelo sin sensores, más o menos prudente</h4>
+      <p data-v="texto_ab"></p>
+    </div>
+    <div>
+      <h4>Si el conductor cobra la jornada entera</h4>
+      <p data-v="texto_conductor"></p>
+    </div>
+  </div>
+</section>
+
+<!-- 05 DECISIÓN -->
+<section id="decision" class="capitulo decision" data-parada>
+  <header class="cabecera">
+    <p class="numero">05</p>
+    <h2>Decisión</h2>
+  </header>
+  <ol class="veredictos">
+    <li>
+      <p class="que">Dejar las rutas fijas.</p>
+      <p class="porque" data-v="decision_fijas"></p>
+    </li>
+    <li>
+      <p class="que">Aceite: sin sensores.</p>
+      <p class="porque" data-v="decision_ace"></p>
+    </li>
+    <li>
+      <p class="que">Textil: sin sensores, o un piloto de <span data-v="piloto_n"></span>.</p>
+      <p class="porque" data-v="decision_tex"></p>
+    </li>
+  </ol>
+  <div class="condiciones">
+    <h3>Los sensores de textil compensarían si…</h3>
+    <table class="tabla" id="t-condiciones"></table>
+  </div>
+</section>
+
+<!-- MÉTODO -->
+<section id="metodo" class="capitulo metodo" data-parada>
+  <header class="cabecera">
+    <p class="numero">—</p>
+    <h2>Cómo está hecho</h2>
+  </header>
+  <div class="metodo-rejilla" id="metodo-rejilla"></div>
+  <p class="pie">
+    Datos ficticios del caso. Todo se calcula con <code>python run.py</code> y esta página solo dibuja lo que
+    queda en <code>results/</code>. Código y documentación:
+    <a href="https://github.com/PabloJimenezGirardeau/caso-MadreCoraje">github.com/PabloJimenezGirardeau/caso-MadreCoraje</a>.
+    <span class="teclas">Con <kbd>↓</kbd> <kbd>↑</kbd> se avanza por la página como en una presentación.</span>
+  </p>
+</section>
+
+</main>
+
+<div class="tooltip" id="tooltip" role="tooltip" hidden></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script src="datos.js"></script>
+<script src="js/comun.js"></script>
+<script src="js/graficos.js"></script>
+<script src="js/mapa.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
