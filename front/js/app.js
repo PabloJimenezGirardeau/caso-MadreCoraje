@@ -37,19 +37,26 @@
     const parciales = MC.politicas(t).filter((d) => d.sensores > 0);
     const mejorParcial = parciales.reduce((a, b) => (b.dif_vs_sin < a.dif_vs_sin ? b : a));
     const textoParcial = mejorParcial.dif_vs_sin < 0
-      ? `En ${nombre}, la mejor opción con sensores es ponerlos en los ${mejorParcial.sensores} primeros: ${fmt.eur(-mejorParcial.dif_vs_sin)} al año menos que sin sensores. Es poco, y las réplicas van de ${fmt.eurSigno(mejorParcial.dif_vs_sin_p5)} a ${fmt.eurSigno(mejorParcial.dif_vs_sin_p95)}: un empate dentro del ruido, útil como piloto, no una inversión que se pague sola con seguridad.`
+      ? `En ${nombre}, de las cantidades probadas, la más barata es poner sensores en los ${mejorParcial.sensores} primeros: ${fmt.eur(-mejorParcial.dif_vs_sin)} al año menos que sin sensores. Es poco, y las réplicas van de ${fmt.eurSigno(mejorParcial.dif_vs_sin_p5)} a ${fmt.eurSigno(mejorParcial.dif_vs_sin_p95)}: un empate dentro del ruido, útil como piloto, no una inversión que se pague sola con seguridad.`
       : `En ${nombre} ninguna cantidad de sensores compensa: incluso los ${mejorParcial.sensores} primeros cuestan ${fmt.eurSigno(mejorParcial.dif_vs_sin)} al año más que no poner ninguno. La subida diaria del aceite es menor que el error del propio sensor.`;
 
     // sensibilidad
     const cambia = tornado.filter((d) => d.cambia_la_decision);
     const textoTornado = cambia.length
       ? `De los ${tornado.length} parámetros simulados, ${cambia.length === 1 ? "solo uno da" : `${cambia.length} dan`} la vuelta a la decisión en ${nombre}: <strong>${lista(cambia.map((d) => MC.parametro[d.parametro].nombre.toLowerCase()))}</strong>. El resto la mueve, pero sin cruzar el cero. Lo más incierto del mundo simulado, la duración de las rachas, apenas pesa: los sensores ahorran sobre todo en ruta.`
-      : `En ${nombre} ningún parámetro probado da la vuelta a la decisión: la diferencia se queda entre ${fmt.eurSigno(d3.min(tornado, (d) => d.minimo))} y ${fmt.eurSigno(d3.max(tornado, (d) => d.maximo))} al año, siempre a favor de no poner sensores.`;
+      : `En ${nombre} ningún parámetro probado da la vuelta a la decisión: la diferencia se queda entre ${fmt.eurSigno(d3.min(tornado, (d) => d.minimo))} y ${fmt.eurSigno(d3.max(tornado, (d) => d.maximo))} al año, siempre a favor de no poner sensores. El precio del sensor, que no hace falta simular, se ve más abajo.`;
     const filasDes = D.sensibilidad.diferencias.filter((d) => d.tipo === t && d.parametro === "coste_desborde_factor");
     const cd = P.residuos[t].coste_desborde_eur;
+    const evitados = `${fmt.n(d3.min(filasDes, (d) => d.desbordes_sin - d.desbordes_con))}–${fmt.n(d3.max(filasDes, (d) => d.desbordes_sin - d.desbordes_con))}`;
+    const ruido = "Con desbordes caros las réplicas se separan mucho: la forma de la curva es aproximada.";
+    const conCoste = filasDes.map((d) => ({ ...d, coste: d.valor * cd })).sort((a, b) => a.coste - b.coste);
+    const ultimo = conCoste[conCoste.length - 1], cerca = conCoste.reduce((a, b) => (b.dif_media < a.dif_media ? b : a));
+    const base = D.sensibilidad.diferencias.find((d) => d.tipo === t && d.parametro === "base");
     const textoDesborde = umbral.coste_desborde_que_iguala != null
-      ? `Cuanto más cuesta un desborde, más vale evitarlo, y los sensores evitan unos ${fmt.n(d3.min(filasDes, (d) => d.desbordes_sin - d.desbordes_con))}–${fmt.n(d3.max(filasDes, (d) => d.desbordes_sin - d.desbordes_con))} al año. <strong>Los sensores de ${nombre} compensan a partir de unos ${fmt.eur(Math.round(umbral.coste_desborde_que_iguala / 5) * 5)} por desborde</strong>, ${fmt.n(umbral.coste_desborde_que_iguala / cd, 1)} veces lo de hoy. Con desbordes caros las réplicas se separan mucho, así que el umbral es aproximado: por encima de 100 € y probablemente hacia 150 €.`
-      : `En ${nombre} no compensa ni con ${fmt.eur(umbral.probado_hasta)} por desborde (${fmt.eurSigno(umbral.dif_con_el_maximo)} al año): sin sensores ya desborda solo ${fmt.n(sin.desbordes, 0)} veces al año, y el sensor no las evita.`;
+      ? `Cuanto más cuesta un desborde, más vale evitarlo, y los sensores evitan unos ${evitados} al año. <strong>Sensorizar todo el ${nombre} compensa, frente a no poner ninguno, a partir de unos ${fmt.eur(Math.round(umbral.coste_desborde_que_iguala / 5) * 5)} por desborde</strong>, ${fmt.n(umbral.coste_desborde_que_iguala / cd, 1)} veces lo de hoy (interpolado entre los costes probados). ${ruido}`
+      : t === "TEX"
+        ? `Cuanto más cuesta un desborde, más vale evitarlo. Pero la ruta sin sensores también se vuelve más prudente: con ${fmt.eur(ultimo.coste)} por desborde ya solo desborda ${fmt.n(ultimo.desbordes_sin, 0)} veces al año (${fmt.n(base.desbordes_sin, 0)} hoy), y a los sensores les quedan ${fmt.n(ultimo.desbordes_sin - ultimo.desbordes_con, 0)} que evitar. <strong>Sensorizar todo el ${nombre} no compensa con ningún coste probado, ni con ${fmt.eur(umbral.probado_hasta)} por desborde</strong>, ${fmt.n(umbral.probado_hasta / cd, 0)} veces lo de hoy. Lo más cerca que se queda es ${fmt.eurSigno(cerca.dif_media)} al año, con ${fmt.eur(cerca.coste)}. ${ruido}`
+        : `En ${nombre} no compensa ni con ${fmt.eur(umbral.probado_hasta)} por desborde (${fmt.eurSigno(umbral.dif_con_el_maximo)} al año): sin sensores ya desborda solo ${fmt.n(sin.desbordes, 0)} veces al año, y el sensor no las evita.`;
 
     return {
       nombre, frecuencia: P.residuos[t].frecuencia_dias, visitas: fmt.n(ind.visitas),
@@ -89,17 +96,25 @@
     const fT = MC.politica("TEX", "rutas fijas"), fA = MC.politica("ACE", "rutas fijas");
     const p10 = MC.politica("TEX", decT.politica);
     const umbral = D.sensibilidad.umbral_desborde.TEX.coste_desborde_que_iguala;
+    const uA = D.sensibilidad.umbral_desborde.ACE;
+    const gratis = D.sensibilidad.precio_mejor_opcion.every((d) => d.tipo !== "ACE" || d.sensores === 0);
+    const textoAceite = uA.coste_desborde_que_iguala == null
+      ? `No cambia ni con un desborde a ${fmt.eur(uA.probado_hasta)}${gratis ? " ni con la instalación gratis" : ""}.`
+      : `Compensaría con un desborde a ${fmt.eur(uA.coste_desborde_que_iguala)}.`;
     return {
       pct_desbordes_tex: fmt.pct(D.diagnostico.resumen.indicadores.TEX.pct_desbordes),
       ahorro_fijas_tex: fmt.eur(fT.dif_vs_sin),
-      umbral_desborde: `≈${fmt.eur(Math.round(umbral / 5) * 5)}`,
+      umbral_desborde: umbral != null ? `≈${fmt.eur(Math.round(umbral / 5) * 5)}` : fmt.eur(D.sensibilidad.umbral_desborde.TEX.probado_hasta),
+      umbral_texto: umbral != null
+        ? `tendría que costar un desborde de textil para que sensorizarlo todo compense (hoy, ${fmt.eur(P.residuos.TEX.coste_desborde_eur)})`
+        : `por desborde de textil, y ni así compensa sensorizarlo todo (hoy, ${fmt.eur(P.residuos.TEX.coste_desborde_eur)})`,
       texto_correlacion: `La carga de cada viaje se planifica con los contenedores independientes (la correlación medida es casi nula). Si se llenaran a la vez, con correlación 0,2, la probabilidad de que un viaje de textil no quepa en el camión subiría al ${fmt.p(pc("con sensores", 0.2).prob_exceso_plan_actual)} con sensores y al ${fmt.p(pc("sin sensores", 0.2).prob_exceso_plan_actual)} sin ellos: los planes siguen por debajo del 5 %.`,
       texto_ab: `Si el modelo sin sensores se cree más incierto (ruido de cada recogida × 2), la ruta del textil pasa de ${abBase.contenedores} a ${b2.contenedores} contenedores y de ${fmt.eur(abBase.coste_ruta)} a ${fmt.eur(b2.coste_ruta)}, y recoge los ${MC.lista(b2.recoge_de_los_que_solo_ve_el_sensor).length} que solo veía el sensor. Más seguro (× 0,5), ${b05.contenedores} contenedores y ${fmt.eur(b05.coste_ruta)}. La regla del 7 % convierte la incertidumbre en ruta.`,
       texto_conductor: `Si se paga la jornada entera en vez de las horas de ruta, acortar rutas ya no ahorra conductor y los sensores de textil salen aún peor (${fmt.eurSigno(cj("con sensores", "TEX").dif_vs_sin)} al año). Las rutas fijas siguen costando ${fmt.eur(cj("rutas fijas", "TEX").dif_vs_sin)} más que las dinámicas.`,
       decision_fijas: `Recoger según el llenado en lugar de por calendario ahorra unos ${fmt.eur(Math.round((fT.dif_vs_sin + fA.dif_vs_sin) / 100) * 100)} al año (${fmt.eur(fT.dif_vs_sin)} en textil y ${fmt.eur(fA.dif_vs_sin)} en aceite) y deja los desbordes del textil en una sexta parte. No necesita sensores: basta el modelo con el histórico. Es lo que más ahorra con cualquiera de los valores probados.`,
-      decision_ace: `Ninguna cantidad de sensores compensa: sin ellos el aceite ya desborda solo ${fmt.n(MC.politica("ACE", "sin sensores").desbordes, 0)} veces al año, y su llenado diario es menor que el error del sensor. Ni con un desborde a 100 € ni instalándolos gratis cambia.`,
+      decision_ace: `Ninguna cantidad de sensores compensa: sin ellos el aceite ya desborda solo ${fmt.n(MC.politica("ACE", "sin sensores").desbordes, 0)} veces al año, y su llenado diario es menor que el error del sensor. ${textoAceite}`,
       piloto_n: fmt.n(decT.sensores),
-      decision_tex: `Con sensores en los ${decT.sensores} contenedores de más valor se ahorran ${fmt.eur(decT.ahorro_frente_a_sin_sensores)} al año y la instalación se recupera en ${fmt.n(decT.anios_para_recuperar, 1)} años, pero las réplicas van de ${fmt.eurSigno(p10.dif_vs_sin_p5)} a ${fmt.eurSigno(p10.dif_vs_sin_p95)}: es un empate. Vale como piloto para probar la tecnología con poco riesgo.`,
+      decision_tex: `De las cantidades probadas, la más barata es poner sensores en los ${decT.sensores} contenedores de más valor: se ahorran ${fmt.eur(decT.ahorro_frente_a_sin_sensores)} al año y la instalación se recupera en ${fmt.n(decT.anios_para_recuperar, 1)} años, pero las réplicas van de ${fmt.eurSigno(p10.dif_vs_sin_p5)} a ${fmt.eurSigno(p10.dif_vs_sin_p95)}: es un empate. Vale como piloto para probar la tecnología con poco riesgo, no como inversión segura; sensorizar todo no compensa.`,
     };
   }
 
@@ -214,9 +229,11 @@
     function descargar() {
       const t = MC.estado.tipo, { filas } = datosHoja(t);
       const num = (x, d = 1) => (x == null ? "" : x.toFixed(d).replace(".", ","));
-      const lineas = [["orden", "viaje", "contenedor", "barrio", "ubicacion", "hora_llegada", "kg_esperados", "carga_acumulada_kg", "nivel_estimado_pct", "zona_centro"].join(";")];
+      const lineas = [["orden", "viaje", "contenedor", "barrio", "ubicacion", "hora_llegada", "kg_esperados", "carga_acumulada_kg", "nivel_estimado_pct", "motivo", "zona_centro",
+        "kg_p95_viaje", "margen_kg", "prob_no_cabe_pct"].join(";")];
       filas.forEach((f) => lineas.push([f.orden ?? "", f.viaje, f.contenedor === "BASE" ? "BASE (descarga)" : f.contenedor, f.barrio, f.ubicacion, f.hora_llegada,
-        num(f.kg_esperados), num(f.carga_acumulada_kg), num(f.nivel_estimado_pct), f.zona_centro ?? ""].join(";")));
+        num(f.kg_esperados), num(f.carga_acumulada_kg), num(f.nivel_estimado_pct), f.motivo ?? "", f.zona_centro ?? "",
+        num(f.kg_p95_viaje), num(f.margen_kg), f.prob_no_cabe == null ? "" : num(100 * f.prob_no_cabe, 2)].join(";")));
       const blob = new Blob(["\ufeff" + lineas.join("\r\n")], { type: "text/csv;charset=utf-8" });
       const enlace = Object.assign(document.createElement("a"), {
         href: URL.createObjectURL(blob),
@@ -237,18 +254,23 @@
 
   // ---------------------------------------------------------------- decisión y método
   function condiciones() {
-    const ps = D.sensibilidad.precio_sensor.filter((d) => d.tipo === "TEX");
-    const p = (pol) => ps.find((d) => d.politica === pol);
-    const umbral = D.sensibilidad.umbral_desborde.TEX.coste_desborde_que_iguala;
-    const filas = [
-      { c: "Un desborde de textil costara", u: `≈${fmt.eur(Math.round(umbral / 5) * 5)}`, h: fmt.eur(P.residuos.TEX.coste_desborde_eur) },
-      { c: `La instalación costara, para sensorizar ${p("sensores en el 25 %").sensores} contenedores`, u: `≈${fmt.eur(Math.round(p("sensores en el 25 %").instalacion_que_iguala / 5) * 5)}`, h: fmt.eur(P.sensor.instalacion_eur) },
-      { c: `La instalación costara, para sensorizar ${p("sensores en el 50 %").sensores}`, u: `≈${fmt.eur(Math.round(p("sensores en el 50 %").instalacion_que_iguala / 5) * 5)}`, h: fmt.eur(P.sensor.instalacion_eur) },
-      { c: `La instalación costara, para sensorizar los ${p("con sensores").sensores}`, u: `≈${fmt.eur(Math.round(p("con sensores").instalacion_que_iguala / 5) * 5)}`, h: fmt.eur(P.sensor.instalacion_eur) },
-    ];
+    const tramos = D.sensibilidad.precio_mejor_opcion.filter((d) => d.tipo === "TEX");
+    const n = (d) => (d.sensores === 0 ? "ningún sensor" : `${d.sensores} sensores`);
+    const filas = tramos.map((d) => ({
+      c: d.hasta_eur == null ? `más de ${fmt.eur(d.desde_eur)}` : d.desde_eur === 0 ? `menos de ${fmt.eur(d.hasta_eur)}` : `de ${fmt.eur(d.desde_eur)} a ${fmt.eur(d.hasta_eur)}`,
+      u: n(d), h: d.incluye_precio_actual ? `hoy (${fmt.eur(P.sensor.instalacion_eur)})` : "",
+    }));
     document.getElementById("t-condiciones").replaceWith(Object.assign(MC.tabla({
-      columnas: [{ t: "Condición", k: "c" }, { t: "Umbral", k: "u", n: 1 }, { t: "Hoy", k: "h", n: 1 }], filas,
+      columnas: [{ t: "Instalación por sensor", k: "c" }, { t: "Lo más barato", k: "u" }, { t: "", k: "h" }], filas,
     }), { id: "t-condiciones" }));
+    const todos = D.sensibilidad.precio_sensor.find((d) => d.tipo === "TEX" && d.politica === "con sensores");
+    const mayor = d3.max(tramos, (d) => d.sensores);
+    const u = D.sensibilidad.umbral_desborde.TEX;
+    const desborde = u.coste_desborde_que_iguala != null
+      ? `compensaría si un desborde costara unos ${fmt.eur(Math.round(u.coste_desborde_que_iguala / 5) * 5)}`
+      : `no compensa ni con un desborde a ${fmt.eur(u.probado_hasta)}`;
+    document.getElementById("nota-condiciones").innerHTML =
+      `Entre las cantidades simuladas, con la media de las réplicas.${mayor < todos.sensores ? ` Sensorizar los ${todos.sensores} solo iguala a no poner ninguno por debajo de unos ${fmt.eur(Math.round(todos.instalacion_que_iguala / 5) * 5)}, y a ese precio ya sale más barato poner menos.` : ""} Con el precio de hoy, sensorizarlos todos ${desborde} (hoy ${fmt.eur(P.residuos.TEX.coste_desborde_eur)}).`;
   }
 
   function metodo() {
@@ -256,10 +278,13 @@
     const iguales = motor.filter((d) => d.comparable_30 && Math.abs(d.exceso_pct_30) < 0.001).length;
     const v = D.escenario2.resumen.validacion.TEX;
     const c25 = D.simulacion.comprobacion_2025.find((d) => d.tipo === "TEX" && d.indicador === "pct_desbordes");
+    const dinT = MC.politicas("TEX").filter((d) => d.politica !== "rutas fijas").map((d) => d.descargas_extra_por_100_viajes);
+    const descargas = `${fmt.n(d3.min(dinT), 1)}–${fmt.n(d3.max(dinT), 1)}`;
+    const dia = P.general.fecha_plan.split("-").reverse().slice(0, 2).join("/");
     const bloques = [
       ["Datos", `<span class="dato">${fmt.n(r.recogidas)}</span> recogidas entre ${r.recogidas_desde.slice(0, 7)} y ${r.recogidas_hasta.slice(0, 7)}, y <strong>${fmt.n(r.lecturas)}</strong> lecturas de sensores de los últimos meses.`],
       ["Estimación sin sensores", `<span class="dato">${fmt.n(v.error_medio_kg, 0)} kg</span> de error medio al predecir cada recogida de textil, frente a ${fmt.n(v.error_medio_kg_ingenuo, 0)} kg del método ingenuo, validado con las recogidas posteriores al entrenamiento.`],
-      ["Rutas", `<span class="dato">${iguales}/${motor.length}</span> casos de prueba en los que la heurística iguala al óptimo que certifica CP-SAT. Carga de cada viaje con un 5 % de riesgo como máximo, comprobada por convolución.`],
+      ["Rutas", `<span class="dato">${iguales}/${motor.length}</span> casos de prueba en los que la heurística iguala al óptimo que certifica CP-SAT. En las rutas del ${dia}, carga de cada viaje con un ${fmt.pct(100 * P.planificacion.riesgo_carga_viaje, 0)} de riesgo como máximo, comprobada por convolución; en el año simulado, con la aproximación normal: no cupieron ${descargas} de cada 100 viajes de textil.`],
       ["Simulación", `<span class="dato">${fmt.n(P.simulacion.replicas)} × 365</span> días por política. El mundo simulado reproduce 2025: ${fmt.pct(c25.simulado_media)} de visitas desbordadas frente al ${fmt.pct(c25.real_2025)} real.`],
     ];
     document.getElementById("metodo-rejilla").innerHTML = bloques.map(([h, p]) => `<div><h4>${h}</h4><p>${p}</p></div>`).join("");

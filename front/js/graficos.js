@@ -283,7 +283,10 @@
       fila.filter((d) => d.rango === 0).append("circle").attr("cx", (d) => x(d.minimo)).attr("cy", bh / 2).attr("r", 5).attr("fill", C.regla).attr("stroke", C.papel).attr("stroke-width", 2);
       fila.filter((d) => d.rango === 0).append("text").attr("class", "anotacion").attr("x", (d) => x(d.minimo) + 10).attr("y", bh / 2).attr("dy", "0.32em")
         .style("font-size", "11px").text((d) => `${MC.parametro[d.parametro].valor(d.valor_minimo, t)} (un solo valor)`);
-      fila.filter((d) => d.rango > 0).append("text").attr("class", "anotacion").attr("x", (d) => x(d.minimo) - 6).attr("y", bh / 2).attr("dy", "0.32em").attr("text-anchor", "end")
+      // si la barra empieza pegada al eje, la etiqueta del mínimo va dentro para no pisar el nombre
+      const dentro = (d) => x(d.minimo) < 48;
+      fila.filter((d) => d.rango > 0).append("text").attr("class", "anotacion").attr("x", (d) => x(d.minimo) + (dentro(d) ? 6 : -6)).attr("y", bh / 2).attr("dy", "0.32em")
+        .attr("text-anchor", (d) => (dentro(d) ? "start" : "end"))
         .style("font-size", "11px").text((d) => MC.parametro[d.parametro].valor(d.valor_minimo, t));
       fila.filter((d) => d.rango > 0).append("text").attr("class", "anotacion").attr("x", (d) => x(d.maximo) + 6).attr("y", bh / 2).attr("dy", "0.32em")
         .style("font-size", "11px").text((d) => MC.parametro[d.parametro].valor(d.valor_maximo, t));

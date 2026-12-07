@@ -12,7 +12,7 @@ NECESARIOS = {
     "escenario1": ["contenedores", "hoja_de_ruta_TEX", "hoja_de_ruta_ACE", "resumen"],
     "escenario2": ["contenedores", "hoja_de_ruta_TEX", "hoja_de_ruta_ACE", "resumen"],
     "simulacion": ["resumen_politicas", "decision", "comprobacion_2025"],
-    "sensibilidad": ["tornado", "diferencias", "precio_sensor", "umbral_desborde", "correlacion", "modelo_a_b", "conductor_jornada"],
+    "sensibilidad": ["tornado", "diferencias", "precio_sensor", "precio_mejor_opcion", "umbral_desborde", "correlacion", "modelo_a_b", "conductor_jornada"],
     "motor": ["heuristica_vs_exacto"],
 }
 

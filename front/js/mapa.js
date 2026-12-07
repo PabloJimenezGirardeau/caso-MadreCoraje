@@ -132,11 +132,26 @@
   function dibujarRuta(k, animar, atenuada) {
     if (rutas[k].lineas.length) {
       rutas[k].lineas.forEach((l) => l.getElement() && l.getElement().classList.toggle("atenuada", !!atenuada));
+      rutas[k].etiquetas.forEach((m) => m.getElement() && m.getElement().classList.toggle("atenuada", !!atenuada));
       return;
     }
+    rutas[k].etiquetas = [];
     rutas[k].viajes.forEach((v, i) => {
-      const linea = L.polyline(v, { renderer, className: `ruta ${k}${atenuada ? " atenuada" : ""}`, interactive: false }).addTo(capas.rutas);
+      const linea = L.polyline(v, { renderer, className: `ruta ${k} v${i + 1}${atenuada ? " atenuada" : ""}`, interactive: false }).addTo(capas.rutas);
       rutas[k].lineas.push(linea);
+      if (rutas[k].viajes.length > 1) {
+        // V1, V2… a mitad del tramo más largo del viaje, donde no tapa ningún contenedor
+        let largo = 0, sitio = v[0];
+        for (let j = 1; j < v.length; j++) {
+          const d = mapa.distance(v[j - 1], v[j]);
+          if (d > largo) { largo = d; sitio = [(v[j - 1][0] + v[j][0]) / 2, (v[j - 1][1] + v[j][1]) / 2]; }
+        }
+        const etiqueta = L.marker(sitio, {
+          icon: L.divIcon({ className: `etiqueta-viaje ${k}${atenuada ? " atenuada" : ""}`, iconSize: null, html: `V${i + 1}` }),
+          interactive: false, keyboard: false, zIndexOffset: 1000,
+        }).addTo(capas.rutas);
+        rutas[k].etiquetas.push(etiqueta);
+      }
       const p = linea.getElement();
       if (!animar || MC.reducido || !p) return;
       const L0 = p.getTotalLength();
@@ -148,7 +163,11 @@
       p.addEventListener("transitionend", () => { p.style.strokeDasharray = ""; p.style.strokeDashoffset = ""; p.style.transition = ""; }, { once: true });
     });
   }
-  function quitarRuta(k) { rutas[k].lineas.forEach((l) => capas.rutas.removeLayer(l)); rutas[k].lineas = []; }
+  function quitarRuta(k) {
+    rutas[k].lineas.concat(rutas[k].etiquetas || []).forEach((l) => capas.rutas.removeLayer(l));
+    rutas[k].lineas = []; rutas[k].etiquetas = [];
+  }
+  const claves = (k) => rutas[k].viajes.map((_, i) => `<i class="clave clave-${k} v${i + 1}"></i><span>viaje ${i + 1}</span>`);
 
   // ---------- estado de los depósitos ----------
   function pintarDepositos(opciones) {
@@ -198,21 +217,21 @@
       quitarRuta("sin"); parar(); capas.camiones.clearLayers();
       dibujarRuta("con", animar, false);
       pintarDepositos({ nivel: "con", tenue: (id) => !recoge("con")(id), desbordado: yaLleno, chapas: { con: true } });
-      leyenda([{ titulo: "Con sensores" }, `<i class="clave clave-con"></i><span>${rutas.con.viajes.length} viajes desde la base</span>`, `<span class="chapa-ley con">1</span><span>orden de la parada</span>`]);
+      leyenda([{ titulo: "Con sensores" }, ...claves("con"), `<span class="chapa-ley con">1</span><span>orden de la parada</span>`]);
     },
     "ruta-sin"(animar) {
       parar(); capas.camiones.clearLayers();
       dibujarRuta("con", false, true);
       dibujarRuta("sin", animar, false);
       pintarDepositos({ nivel: "sin", tenue: (id) => !recoge("con")(id) && !recoge("sin")(id), chapas: { sin: true, con: false } });
-      leyenda([{ titulo: "Sin sensores · nivel estimado" }, `<i class="clave clave-sin"></i><span>ruta sin sensores</span>`, `<i class="clave clave-con" style="opacity:.35"></i><span>ruta con sensores</span>`]);
+      leyenda([{ titulo: "Sin sensores · nivel estimado" }, ...claves("sin"), `<i class="clave clave-con" style="opacity:.35"></i><span>ruta con sensores</span>`]);
     },
     juicio() {
       parar(); capas.camiones.clearLayers();
       dibujarRuta("con", false, false); dibujarRuta("sin", false, false);
       const olvidado = (id) => recoge("con")(id) && !recoge("sin")(id);
       pintarDepositos({ nivel: "con", tenue: (id) => !recoge("con")(id) && !recoge("sin")(id), riesgo: olvidado, desbordado: (id) => olvidado(id) && dia.e1.get(id).nivel >= 85, chapas: { con: true, sin: true } });
-      leyenda([{ titulo: "Nivel real (sensor)" }, `<i class="clave clave-con"></i><span>con sensores</span>`, `<i class="clave clave-sin"></i><span>sin sensores</span>`, `${mini(90, "riesgo desbordado")} <span>lo deja la ruta sin sensores</span>`]);
+      leyenda([{ titulo: "Nivel estimado con sensores" }, `<i class="clave clave-con"></i><span>con sensores</span>`, `<i class="clave clave-sin"></i><span>sin sensores</span>`, `${mini(90, "riesgo desbordado")} <span>lo deja la ruta sin sensores</span>`]);
     },
     reproducir() {
       dibujarRuta("con", false, false); dibujarRuta("sin", false, false);

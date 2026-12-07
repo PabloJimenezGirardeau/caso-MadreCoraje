@@ -51,7 +51,7 @@
         <dd data-v="ahorro_fijas_tex"></dd>
       </div>
       <div>
-        <dt>tendría que costar un desborde de textil para que los sensores compensen (hoy, 30&nbsp;€)</dt>
+        <dt data-v="umbral_texto"></dt>
         <dd data-v="umbral_desborde"></dd>
       </div>
     </dl>
@@ -252,7 +252,7 @@
     <figure class="grafico" id="g-politicas">
       <figcaption>
         <h3>Coste total al año de cada política</h3>
-        <p>Media de las réplicas; la línea fina va del percentil 5 al 95.</p>
+        <p>Media de las réplicas; la línea fina va del percentil 5 al 95 de las réplicas (cómo varía un año, no la precisión de la media).</p>
       </figcaption>
       <div class="lienzo"></div>
     </figure>
@@ -357,7 +357,7 @@
   </header>
   <ol class="veredictos">
     <li>
-      <p class="que">Dejar las rutas fijas.</p>
+      <p class="que">Abandonar las rutas fijas.</p>
       <p class="porque" data-v="decision_fijas"></p>
     </li>
     <li>
@@ -370,8 +370,9 @@
     </li>
   </ol>
   <div class="condiciones">
-    <h3>Los sensores de textil compensarían si…</h3>
+    <h3>Cuántos sensores de textil poner, según lo que cueste instalarlos</h3>
     <table class="tabla" id="t-condiciones"></table>
+    <p class="nota" id="nota-condiciones"></p>
   </div>
 </section>
 

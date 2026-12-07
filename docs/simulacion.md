@@ -62,11 +62,18 @@ desbordan**. Hay que leerlo con cuidado: el modelo del paso 4 se ajustó con est
 que esto comprueba que el simulador funciona, no que el modelo acierte fuera de muestra. Eso lo hizo
 la validación del paso 4.
 
-## 3. Comprobación con los sensores
+## 3. Comprobación de la calibración con los sensores
 
-Esta sí es independiente: el modelo del paso 4 nunca vio las lecturas. Se simula el periodo con
-sensores (28/09–23/11/2026) con las recogidas reales, se añade el error del sensor (σ = 4,23) y se
-quitan las mismas lecturas que faltan. Se comparan las subidas de un día a otro:
+Se simula el periodo con sensores (28/09–23/11/2026) con las recogidas reales, se añade el error del
+sensor (σ = 4,23) y se quitan las mismas lecturas que faltan. Se comparan las subidas de un día a
+otro. No es una validación independiente del mundo simulado: su error del sensor y sus factores de
+día de la semana salen de estas mismas lecturas. Lo que sí se pone a prueba son los ritmos, que
+vienen del modelo del paso 4, que nunca vio las lecturas.
+
+Conviene separar dos cosas. El **mundo simulado** se calibra con todo lo que hay (histórico y
+sensores), y es el mismo para todas las políticas. Lo que **ve cada política** es distinto: «sin
+sensores» solo usa el histórico y lo que encuentra el camión al vaciar; «con sensores» usa además las
+lecturas simuladas de cada mañana.
 
 | | Media laborable | Media fin de semana | Desviación | P10 | P90 |
 |---|---:|---:|---:|---:|---:|
@@ -96,15 +103,31 @@ políticas en una réplica se debe a la política y no a la suerte. El código e
 | Sensores en el *x* % | Escenario 1 en los contenedores con sensor y escenario 2 en el resto, en la misma ruta |
 
 Los días de ruta son los del calendario (textil lunes, miércoles y viernes; aceite los lunes). Cada
-día de ruta se usa el mismo motor que en los pasos 3 y 4 (umbral del 7 % y restricción de carga del
-5 %), con la heurística en lugar de CP-SAT para que el año sea abordable. Luego el camión recorre la
-ruta en el mundo simulado y en cada parada encuentra el nivel real a esa hora. El vehículo nunca va
-sobrecargado: si un contenedor no cabe en lo que le queda, el conductor va a la base, descarga y
-vuelve a por él. Se cobran los km de ida y vuelta, el tiempo del conductor y la descarga. El desvío
-retrasa el resto del día, y una parada que ya no llega a tiempo a la jornada o a la ventana del
-Centro se pierde: el contenedor sigue llenándose y, si desborda, cuenta. Los desbordes se cuentan
-igual en todas las políticas, una vez por llenado (un episodio que dura varios días se cobra una
-vez).
+día de ruta se usa el mismo motor que en los pasos 3 y 4, con el umbral de riesgo de su escenario
+(7 % en los dos) y la heurística en lugar de CP-SAT para que el año sea abordable.
+
+**La carga, con una aproximación.** La carga de cada viaje se planifica con la aproximación normal de
+la suma de kg (riesgo del 5 %), igual que en los pasos 3 y 4. Lo que no se hace en el año simulado
+es la comprobación por convolución a la hora de llegada de cada contenedor, que en los pasos 3 y 4
+garantiza ese 5 %: sería demasiado lenta para miles de días. Por eso en el año simulado no se puede
+afirmar el 5 %; se mide. Los viajes que no cupieron son entre 0,4 y 0,9 de cada 100 en textil y
+entre 0 y 0,2 en aceite, según la política, muy por debajo de los 5 que admite la planificación.
+
+**El camión hace la ruta en el mundo simulado** ([`ejecutar_plan`](../src/madre_coraje/politicas.py)),
+con el reloj y la carga reales, y en cada parada encuentra el nivel real a esa hora:
+
+- Antes de ir a una parada se comprueba que da tiempo a vaciarla dentro de su horario: en el Centro,
+  terminar antes de las 11:00 (esperando si aún no ha abierto); en todas, volver y descargar antes de
+  las 15:00. Si no, la parada se pierde y el contenedor sigue llenándose.
+- El vehículo nunca va sobrecargado: si un contenedor no cabe en lo que le queda, el conductor va a
+  la base, descarga y, si aún llega a tiempo, vuelve a por él. Si no, la parada se pierde.
+- Los km, los viajes y las horas del conductor se cuentan de **la ruta que hace el camión**, con los
+  desvíos y sin las paradas perdidas, no de la planificada (que se guarda aparte, `km_planificados`).
+
+Seis pruebas con casos calculados a mano lo comprueban: desvío, desvío que deja una parada fuera del
+Centro, desvío en la última parada, espera a que abra el Centro y que ninguna visita quede fuera de
+horario con cualquier orden. Los desbordes se cuentan igual en todas las políticas, una vez por
+llenado (un episodio que dura varios días se cobra una vez).
 
 El nivel de partida de cada contenedor se sortea de lo que daban los sensores el 23/11.
 
@@ -114,80 +137,87 @@ coste del desborde + visitas que ahorra × coste medio de una visita. Las polít
 sensorizan los contenedores de más valor. Ordenar con réplicas distintas de las de evaluación evita
 elegir los contenedores que salieron bien por suerte.
 
-**Costes al año.** Ruta = km × coste por km + horas × conductor + descargas extra. Desbordes = 30 € en
+**Costes al año.** Ruta = km recorridos × coste por km + horas del conductor (de la salida a la
+vuelta real), con los desvíos a descargar ya dentro. Desbordes = 30 € en
 textil y 20 € en aceite. Sensores = 165 € de instalación repartidos en 5 años + 12 × 1,80 € de cuota
 = 54,60 € por sensor y año.
 
 ## 5. Resultados
 
 10 réplicas. Costes en € al año. La última columna es la diferencia con «sin sensores» en la misma
-réplica: media y, entre paréntesis, percentiles 5 y 95 de las réplicas.
+réplica: media y, entre paréntesis, percentiles 5 y 95 de las réplicas. Ese rango dice cuánto varía
+un año de otro, no lo precisa que es la media (no es un intervalo de confianza).
 
 | Textil | Sensores | Visitas | Km | % casi vacíos | Desbordes | Ruta | Desbordes € | Sensores € | Total | Frente a sin sensores |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Rutas fijas | 0 | 1.570 | 4.129 | 4,6 | 342,4 | 10.853 | 10.272 | 0 | 21.125 | +6.742 (+6.200 a +7.428) |
-| **Sin sensores** | 0 | 1.906 | 5.172 | 2,8 | 58,3 | 12.634 | 1.749 | 0 | **14.383** | — |
-| Con sensores | 60 | 1.554 | 4.721 | 0,6 | 45,4 | 11.140 | 1.362 | 3.276 | 15.778 | +1.396 (+1.095 a +1.699) |
-| Sensores en el 10 % | 6 | 1.796 | 5.035 | 1,2 | 60,0 | 12.162 | 1.800 | 328 | 14.290 | −93 (−323 a +87) |
-| Sensores en el 25 % | 15 | 1.726 | 4.975 | 0,6 | 58,5 | 11.907 | 1.755 | 819 | 14.481 | +99 (−52 a +322) |
-| Sensores en el 50 % | 30 | 1.654 | 4.906 | 0,6 | 52,7 | 11.630 | 1.581 | 1.638 | 14.849 | +467 (+97 a +766) |
-| Sensores en el 75 % | 45 | 1.598 | 4.818 | 0,6 | 46,7 | 11.378 | 1.401 | 2.457 | 15.236 | +854 (+539 a +1.144) |
+| Rutas fijas | 0 | 1.570 | 4.212 | 4,6 | 342,4 | 10.853 | 10.272 | 0 | 21.125 | +6.744 (+6.204 a +7.428) |
+| **Sin sensores** | 0 | 1.906 | 5.200 | 2,8 | 58,3 | 12.631 | 1.749 | 0 | **14.380** | — |
+| Con sensores | 60 | 1.554 | 4.738 | 0,6 | 45,5 | 11.137 | 1.365 | 3.276 | 15.778 | +1.397 (+1.098 a +1.699) |
+| Sensores en el 10 % | 6 | 1.796 | 5.053 | 1,2 | 60,0 | 12.161 | 1.800 | 328 | 14.289 | −92 (−322 a +87) |
+| Sensores en el 25 % | 15 | 1.726 | 4.990 | 0,6 | 58,6 | 11.907 | 1.758 | 819 | 14.484 | +103 (−51 a +322) |
+| Sensores en el 50 % | 30 | 1.654 | 4.917 | 0,6 | 52,7 | 11.629 | 1.581 | 1.638 | 14.848 | +468 (+100 a +769) |
+| Sensores en el 75 % | 45 | 1.598 | 4.828 | 0,6 | 46,7 | 11.376 | 1.401 | 2.457 | 15.234 | +854 (+542 a +1.144) |
 
 | Aceite | Sensores | Visitas | Km | % casi vacíos | Desbordes | Ruta | Desbordes € | Sensores € | Total | Frente a sin sensores |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Rutas fijas | 0 | 390 | 1.320 | 1,8 | 76,0 | 2.645 | 1.520 | 0 | 4.165 | +1.303 (+1.124 a +1.441) |
-| **Sin sensores** | 0 | 385 | 1.592 | 0,0 | 4,3 | 2.776 | 86 | 0 | **2.862** | — |
-| Con sensores | 30 | 366 | 1.566 | 0,1 | 5,1 | 2.715 | 102 | 1.638 | 4.455 | +1.594 (+1.511 a +1.701) |
-| Sensores en el 10 % | 3 | 383 | 1.617 | 0,0 | 4,9 | 2.807 | 98 | 164 | 3.069 | +207 (+142 a +251) |
-| Sensores en el 25 % | 8 | 378 | 1.618 | 0,0 | 4,5 | 2.807 | 90 | 437 | 3.333 | +472 (+378 a +537) |
-| Sensores en el 50 % | 15 | 373 | 1.606 | 0,0 | 4,5 | 2.774 | 90 | 819 | 3.683 | +821 (+719 a +921) |
-| Sensores en el 75 % | 23 | 367 | 1.608 | 0,0 | 4,3 | 2.776 | 86 | 1.256 | 4.118 | +1.257 (+1.197 a +1.324) |
+| Rutas fijas | 0 | 390 | 1.390 | 1,8 | 76,0 | 2.645 | 1.520 | 0 | 4.165 | +1.303 (+1.124 a +1.441) |
+| **Sin sensores** | 0 | 385 | 1.594 | 0,0 | 4,3 | 2.776 | 86 | 0 | **2.862** | — |
+| Con sensores | 30 | 366 | 1.569 | 0,1 | 5,1 | 2.715 | 102 | 1.638 | 4.455 | +1.594 (+1.511 a +1.701) |
+| Sensores en el 10 % | 3 | 383 | 1.619 | 0,0 | 4,9 | 2.807 | 98 | 164 | 3.068 | +207 (+142 a +251) |
+| Sensores en el 25 % | 8 | 378 | 1.620 | 0,0 | 4,5 | 2.807 | 90 | 437 | 3.333 | +472 (+378 a +537) |
+| Sensores en el 50 % | 15 | 373 | 1.605 | 0,0 | 4,5 | 2.774 | 90 | 819 | 3.683 | +821 (+719 a +921) |
+| Sensores en el 75 % | 23 | 367 | 1.609 | 0,0 | 4,3 | 2.776 | 86 | 1.256 | 4.118 | +1.257 (+1.197 a +1.324) |
 
-**Lo que más ahorra es dejar las rutas fijas.** Sin sensores, planificar cada día con el estimador
-del histórico cuesta unos 1.800 € más de ruta al año en textil (más visitas y más km), pero evita
-unos 280 desbordes (8.500 €). En total, 6.700 € al año menos en textil y 1.300 € en aceite.
+**Lo que más ahorra es abandonar las rutas fijas** y planificar cada día según el llenado. Sin
+sensores, con el estimador del histórico, cuesta unos 1.800 € más de ruta al año en textil (más
+visitas y más km), pero evita unos 280 desbordes (8.500 €). En total, 6.700 € al año menos en textil
+y 1.300 € en aceite.
 
-Las descargas extra son raras con el 5 %: 2,7 al año en textil sin sensores (54 € en total) y 1,8 con
-sensores; por su retraso se pierde menos de una parada al año. Con las rutas fijas, que no planifican
-la carga, son 7 en textil y 5 en aceite. Las rutas
-fijas desbordan más que en 2025 (342 frente a unos 270) porque el mundo simulado sigue la tendencia
-creciente del paso 4.
+Las descargas imprevistas son raras: 2,7 al año en textil sin sensores (menos de 1 de cada 100
+viajes) y 1,8 con sensores; por su retraso se pierde menos de una parada al año. Con las rutas fijas,
+que no planifican la carga, son 7 en textil y 5 en aceite, y los km que recorre el camión superan en
+un 2 % (textil) y un 5 % (aceite) a los planificados. Las rutas fijas desbordan más que en 2025 (342
+frente a unos 270) porque el mundo simulado sigue la tendencia creciente del paso 4.
 
-**Los sensores ahorran, pero menos de lo que cuestan.** En textil los 60 sensores quitan un 19 % de
+**Los sensores ahorran, pero menos de lo que cuestan.** En textil los 60 sensores quitan un 18 % de
 las visitas y un 9 % de los km, bajan los casi vacíos del 2,8 % al 0,6 % y evitan 13 desbordes. En
-total ahorran unos 1.880 € al año (1.490 de ruta y 390 de desbordes), y cuestan 3.276 €. En aceite
+total ahorran unos 1.880 € al año (1.490 de ruta y 380 de desbordes), y cuestan 3.276 €. En aceite
 casi no ahorran (unos 45 € al año): la ruta es semanal, desborda poco sin sensores y la subida diaria
 (2 puntos) es más pequeña que el error del sensor. Por eso con sensores desborda incluso algo más,
 dentro del ruido de las réplicas.
 
-**Sensorizar solo una parte no cambia la conclusión.** Lo mejor en textil es sensorizar el 10 % (6
-contenedores, los de más valor en las réplicas piloto): ahorra 93 € al año de media, pero el
-intervalo va de −323 a +87 €. Es prácticamente un empate con no sensorizar. Cuantos más sensores, más
-caro, porque los primeros son los que más valen y los siguientes valen menos que lo que cuestan.
+**Sensorizar solo una parte no cambia la conclusión.** De las cantidades probadas, la más barata en
+textil es sensorizar el 10 % (6 contenedores, los de más valor en las réplicas piloto): ahorra 92 € al
+año de media, pero según la réplica va de −322 a +87 €. Es prácticamente un empate con no
+sensorizar. Cuantos más sensores, más caro, porque los primeros son los que más valen y los
+siguientes valen menos que lo que cuestan. Solo se han probado estas cantidades (y en ese orden de
+contenedores): 6 sensores es la mejor de ellas, no un óptimo demostrado.
 
 ## 6. Decisión
 
 | | Textil | Aceite | Total |
 |---|---:|---:|---:|
-| Sensorización completa frente a ninguna (€/año) | +1.396 | +1.594 | +2.990 |
-| Ahorro de ruta y desbordes con sensores (€/año) | 1.881 | 44 | 1.925 |
+| Sensorización completa frente a ninguna (€/año) | +1.397 | +1.594 | +2.991 |
+| Ahorro de ruta y desbordes con sensores (€/año) | 1.879 | 44 | 1.923 |
 | Cuotas de los sensores (€/año) | 1.296 | 648 | 1.944 |
 | Inversión inicial (€) | 9.900 | 4.950 | 14.850 |
 
 Con 90 sensores, lo que ahorran en ruta y desbordes ni siquiera paga las cuotas. La inversión de 14.850 €
 no se recupera nunca.
 
+- **Lo importante es abandonar las rutas fijas** y planificar cada día con el estimador del
+  histórico. Eso ahorra unos 8.000 € al año sin comprar nada.
 - **Aceite: sin sensores.** Todas las políticas con sensores cuestan más, en todas las réplicas.
-- **Textil: sin sensores, o como mucho unos 6 en los contenedores de más valor.** Esos 6 se pagarían
-  en unos 3,4 años (990 € de inversión; ahorran 420 € al año menos 130 € de cuotas). Pero la diferencia
-  con no sensorizar está dentro del ruido de la simulación, así que no es una razón para invertir.
-- **Lo importante es cambiar las rutas fijas por rutas dinámicas con el estimador del histórico.**
-  Eso ahorra unos 8.000 € al año sin comprar nada.
+- **Textil: sin sensores, o como mucho un piloto de 6 en los contenedores de más valor.** Esos 6 se
+  pagarían en unos 3,4 años (990 € de inversión; ahorran 419 € al año menos 130 € de cuotas). Pero la
+  diferencia con no sensorizar está dentro del ruido de la simulación, así que no es una razón para
+  invertir.
 
 ¿Cuánto tendría que costar un sensor para que compensara? En textil la sensorización completa ahorra
-1.881 € al año: unos 31 € por sensor y año, frente a los 54,60 € actuales. Con la cuota de 1,80 € al
-mes, la instalación tendría que bajar de 165 a unos 49 €. Esta frontera, y su dependencia de la
-duración de las rachas y del coste del desborde, es lo que estudia el paso 6.
+1.879 € al año: unos 31 € por sensor y año, frente a los 54,60 € actuales. Con la cuota de 1,80 € al
+mes, la instalación tendría que bajar de 165 a unos 49 € para que los 60 sensores igualaran a no
+poner ninguno. Pero a ese precio ya sale más barato poner menos: cuántos conviene poner según el
+precio se ve en el paso 6 ([sensibilidad.md](sensibilidad.md)).
 
 ## 7. Limitaciones
 
@@ -198,5 +228,9 @@ duración de las rachas y del coste del desborde, es lo que estudia el paso 6.
   rachas no se puede medir con el histórico; en la sensibilidad (paso 6), de 15 a 120 días, no cambia
   la decisión ([sensibilidad.md](sensibilidad.md)).
 - La heurística sustituye a CP-SAT en el año simulado. El paso 2 midió su distancia al óptimo.
+- La carga de cada viaje se planifica con la aproximación normal, sin la comprobación por
+  convolución de los pasos 3 y 4 (apartado 4). Las descargas imprevistas medidas (menos de 1 de cada
+  100 viajes) están muy por debajo del 5 % admitido.
 - 10 réplicas bastan para separar las políticas salvo «sin sensores» frente a «10 % en textil», que
-  es un empate dentro del ruido.
+  es un empate dentro del ruido. Los percentiles 5 y 95 describen la variación entre réplicas; no son
+  un intervalo de confianza de la media.

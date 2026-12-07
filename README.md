@@ -34,20 +34,30 @@ presentación.
 | | Textil | Aceite |
 |---|---:|---:|
 | Visitas desbordadas en 2025, con rutas fijas | 19,6 % | 17,8 % |
-| Ahorro al año de recoger según el llenado en vez de por calendario | **6.742 €** | **1.303 €** |
-| Sensores en todos los contenedores, frente a no poner ninguno | +1.396 €/año | +1.594 €/año |
-| Mejor opción con sensores | 6 sensores: −93 €/año (empate dentro del ruido) | ninguna |
+| Ahorro al año de recoger según el llenado en vez de por calendario | **6.744 €** | **1.303 €** |
+| Sensores en todos los contenedores, frente a no poner ninguno | +1.397 €/año | +1.594 €/año |
+| Lo más barato con sensores, de las cantidades probadas | 6 sensores: −92 €/año (empate dentro del ruido) | ninguna |
 | Decisión | sin sensores, o un piloto de 6 | sin sensores |
 
-1. **Dejar las rutas fijas.** Es lo que más ahorra (unos 8.000 € al año) y no necesita sensores: basta
-   un modelo de llenado con el histórico. Los desbordes del textil bajan de 342 a 58 al año.
+1. **Abandonar las rutas fijas** y recoger según el llenado. Es lo que más ahorra (unos 8.000 € al
+   año) y no necesita sensores: basta un modelo de llenado con el histórico. Los desbordes del textil
+   bajan de 342 a 58 al año.
 2. **Aceite: sin sensores.** Ya desborda solo 4 veces al año y su llenado diario es menor que el
    error del sensor. Ninguna cantidad de sensores ni ningún valor probado lo cambia.
-3. **Textil: sin sensores, o un piloto en los 6 contenedores de más valor.** Ahorra 93 € al año y la
-   instalación se recupera en 3,4 años, pero las réplicas van de −323 € a +87 €.
+3. **Textil: sin sensores, o un piloto en los 6 contenedores de más valor.** Ahorra 92 € al año y la
+   instalación se recupera en 3,4 años, pero según la réplica va de −322 € a +87 €: es un empate, no
+   una inversión segura.
 
-Los sensores de textil compensarían si un desborde costara **unos 145 €** (hoy 30 €), o si la
-instalación bajara a **unos 130 €** para 15 contenedores o **unos 50 €** para todos (hoy 165 €).
+**Ningún parámetro simulado da la vuelta a la decisión**, tampoco un desborde a 250 € (hoy 30 €):
+cuanto más caro es el desborde, más prudente es también la ruta sin sensores. Lo único que la cambia
+es el **precio de instalación** (hoy 165 €). Comparando todas las cantidades a la vez, lo más barato
+en textil es:
+
+| Instalación por sensor | más de 241 € | 57–241 € (hoy) | 43–57 € | 36–43 € | menos de 36 € |
+|---|---|---|---|---|---|
+| Lo más barato | ningún sensor | 6 sensores | 15 | 30 | 45 |
+
+Sensorizar los 60 no es lo más barato a ningún precio.
 
 ## Qué hace cada paso
 
@@ -60,8 +70,8 @@ resultados en `results/` y tiene su documento en `docs/`.
 | 2. Motor de rutas | Modelo de programación entera resuelto con CP-SAT (certifica el óptimo) y una heurística para la simulación. La heurística iguala al óptimo en 39 de 40 problemas de prueba. | [modelo_rutas.md](docs/modelo_rutas.md) | [results/motor](results/motor) |
 | 3. Escenario 1, con sensores | Nivel de cada contenedor a partir de las lecturas, riesgo de desborde antes de la siguiente ruta y ruta óptima. Textil: 12 contenedores, 2 viajes, 33,4 km, 86,97 € de coste esperado. | [escenario1.md](docs/escenario1.md) | [results/escenario1](results/escenario1) |
 | 4. Escenario 2, sin sensores | Modelo bayesiano del llenado con el histórico (ritmo, estación, tendencia, rachas, datos censurados), validado con las recogidas posteriores al 31/08/2026. Textil: 14 contenedores y 39,3 km; juzgada con los sensores, 126,11 €. | [escenario2.md](docs/escenario2.md) | [results/escenario2](results/escenario2) |
-| 5. Año simulado | Mundo simulado calibrado con 2025 y con los sensores; 10 réplicas de 365 días con rutas fijas, sin sensores, con sensores y sensorización parcial. | [simulacion.md](docs/simulacion.md) | [results/simulacion](results/simulacion) |
-| 6. Sensibilidad | Un parámetro cada vez: coste del desborde, precio del sensor, rachas, error del sensor, umbral de riesgo, correlación entre contenedores y parámetros del modelo sin sensores. | [sensibilidad.md](docs/sensibilidad.md) | [results/sensibilidad](results/sensibilidad) |
+| 5. Año simulado | Mundo simulado calibrado con 2025 y con los sensores; 10 réplicas de 365 días con rutas fijas, sin sensores, con sensores y sensorización parcial. El camión hace cada ruta con el reloj y la carga reales: desvíos a descargar, horarios del Centro y de la jornada, y km y horas de lo que recorre de verdad. | [simulacion.md](docs/simulacion.md) | [results/simulacion](results/simulacion) |
+| 6. Sensibilidad | Un parámetro cada vez: coste del desborde, precio del sensor (cuántos sensores conviene poner según el precio), rachas, error del sensor, umbral de riesgo, correlación entre contenedores y parámetros del modelo sin sensores. | [sensibilidad.md](docs/sensibilidad.md) | [results/sensibilidad](results/sensibilidad) |
 | 7. Página de resultados | Mapa de contenedores con su nivel medido o estimado, rutas por viajes, selectores de escenario y residuo, indicadores, desbordes esperados y hoja de ruta descargable para el conductor. | [front/index.html](front/index.html) | — |
 
 Los supuestos de todo el trabajo están reunidos en [supuestos.md](docs/supuestos.md).
@@ -121,13 +131,17 @@ El diseño ya separa lo que crece con la red de lo que no:
 
 ## Pruebas
 
-`python run.py --tests` pasa 194 pruebas. Entre otras cosas comprueban:
+`python run.py --tests` pasa 202 pruebas. Entre otras cosas comprueban:
 
 - el motor de rutas, contra fuerza bruta y programación dinámica, y un validador independiente de
   carga, horarios y ventana del centro;
 - la carga de cada viaje, comprobada por convolución;
 - la estimación de los dos escenarios;
 - las identidades de costes de la simulación;
+- la ruta que hace el camión en el año simulado, con casos calculados a mano: desvíos a descargar,
+  horarios del Centro y de la jornada, y km y horas realmente recorridos;
+- los tramos de precio del sensor y que la caché de `--rapido` se invalida si cambian la
+  configuración, los datos o el código;
 - que las políticas reciben la misma demanda en cada réplica;
 - los datos de la página.
 

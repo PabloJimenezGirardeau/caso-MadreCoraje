@@ -21,7 +21,7 @@ import numpy as np
 import pandas as pd
 
 from . import carga, escenario1, escenario2, historico, simulacion
-from .config import Config
+from .config import RAIZ, Config
 from .datos import Datos
 
 NOMBRES = {"TEX": "Textil", "ACE": "Aceite"}
@@ -42,6 +42,7 @@ BASE = {"duracion_rachas_dias": "60", "fin_de_semana": "medido", "sigma_sensor":
 class Sensibilidad:
     precio: pd.DataFrame          # por política con sensores: ahorro por sensor y precios que lo igualan
     precio_tabla: pd.DataFrame    # diferencia con «sin sensores» según el precio de instalación
+    mejor_precio: pd.DataFrame    # cuántos sensores conviene poner en cada tramo de precio
     conductor: pd.DataFrame       # costes pagando la jornada entera
     anual: pd.DataFrame           # variantes: una fila por variante, réplica, política y residuo
     diferencias: pd.DataFrame     # con − sin por variante y residuo (media, mín., máx.)
@@ -87,6 +88,40 @@ def precio_sensor(anual: pd.DataFrame, cfg: Config) -> tuple[pd.DataFrame, pd.Da
     return pd.DataFrame(filas), pd.DataFrame(tabla)
 
 
+def mejor_por_precio(precio: pd.DataFrame, cfg: Config) -> pd.DataFrame:
+    """Cuántos sensores conviene poner según el precio de instalación P, entre las cantidades simuladas.
+
+    No es lo mismo que el precio que iguala cada cantidad con no poner ninguno (`precio_sensor`):
+    aquí se comparan todas a la vez. Frente a «sin sensores», n sensores cuestan al año
+    ΔC_n(P) = n·(P / vida + 12·cuota) − A_n, con A_n el ahorro medio de ruta y desbordes de las
+    réplicas. Son rectas en P; la mejor opción es la más baja (n = 0: ΔC = 0). Los cortes son
+    exactos para esas medias, no para el mundo real: heredan su incertidumbre."""
+    s = cfg.sensor
+    filas = []
+    for tipo, g in precio.groupby("tipo", sort=False):
+        opciones = [(0, "sin sensores", 0.0)] + [
+            (int(f.sensores), f.politica, float(f.sensores * f.ahorro_por_sensor_anio)) for f in g.itertuples()]
+        recta = lambda n, a, P: n * (P / s.vida_util_anios + 12 * s.cuota_eur_mes) - a
+        cortes = sorted({0.0} | {
+            (a2 - a1) / (n2 - n1) * s.vida_util_anios - 12 * s.cuota_eur_mes * s.vida_util_anios
+            for k, (n1, _, a1) in enumerate(opciones) for n2, _, a2 in opciones[k + 1:] if n1 != n2})
+        cortes = [c for c in cortes if c >= 0.0] + [np.inf]
+        tramos: list[dict] = []
+        for desde, hasta in zip(cortes, cortes[1:]):
+            medio = desde + 1.0 if np.isinf(hasta) else (desde + hasta) / 2
+            n, pol, a = min(opciones, key=lambda o: recta(o[0], o[2], medio))
+            if tramos and tramos[-1]["sensores"] == n:
+                tramos[-1]["hasta_eur"] = hasta
+            else:
+                tramos.append({"tipo": tipo, "desde_eur": desde, "hasta_eur": hasta, "sensores": n, "politica": pol})
+        filas += tramos
+    t = pd.DataFrame(filas)
+    t["hasta_eur"] = t["hasta_eur"].replace(np.inf, np.nan)       # sin tope
+    t["incluye_precio_actual"] = (t["desde_eur"] <= s.instalacion_eur) & (
+        t["hasta_eur"].isna() | (s.instalacion_eur < t["hasta_eur"]))
+    return t
+
+
 def conductor_jornada(anual: pd.DataFrame, cfg: Config) -> pd.DataFrame:
     """Si al conductor se le paga la jornada entera cada día de ruta, acortar rutas ahorra menos."""
     j = cfg.jornada
@@ -109,11 +144,21 @@ def variantes(cfg: Config) -> list[tuple[str, float]]:
     return [(p, float(v)) for p in PARAMETROS for v in getattr(s, p)]
 
 
-def _huella(cfg: Config) -> str:
-    """Identifica la configuración con la que se simularon las variantes (para reutilizarlas)."""
-    texto = json.dumps([asdict(cfg.sensibilidad), asdict(cfg.simulacion), cfg.fecha_plan,
-                        {t: asdict(r) for t, r in cfg.residuos.items()}, asdict(cfg.sensor),
-                        asdict(cfg.jornada), asdict(cfg.escenario1)], sort_keys=True, default=str)
+def _huella_archivos(carpetas: list[Path], patron: str) -> str:
+    """Huella del contenido de los archivos (y de sus nombres) de esas carpetas."""
+    h = hashlib.sha256()
+    for carpeta in carpetas:
+        for ruta in sorted(carpeta.rglob(patron)):
+            h.update(ruta.relative_to(carpeta).as_posix().encode())
+            h.update(ruta.read_bytes().replace(b"\r\n", b"\n"))   # igual en Windows y en Linux
+    return h.hexdigest()
+
+
+def _huella(cfg: Config, raiz: Path = RAIZ) -> str:
+    """Identifica con qué se simularon las variantes, para reutilizarlas solo si nada ha cambiado:
+    toda la configuración, los datos de entrada y el código del proyecto."""
+    texto = json.dumps([asdict(cfg), _huella_archivos([raiz / "data" / "raw"], "*.csv"),
+                        _huella_archivos([raiz / "src" / "madre_coraje"], "*.py")], sort_keys=True, default=str)
     return hashlib.sha256(texto.encode()).hexdigest()[:16]
 
 
@@ -295,6 +340,7 @@ def ejecutar(datos: Datos, cfg: Config, sim: simulacion.Simulacion, e1: escenari
     """`reutilizar`: si en `carpeta` hay simulaciones de las variantes hechas con esta misma
     configuración, se leen en lugar de repetirlas (python run.py --rapido)."""
     precio, precio_tabla = precio_sensor(sim.anual, cfg)
+    mejor = mejor_por_precio(precio, cfg)
     cond = conductor_jornada(sim.anual, cfg)
     ctx = simulacion.contexto(datos, cfg, e2.estimacion.modelos, e1.estimacion, e2.estimacion.estimaciones,
                               sim.dias_semana)
@@ -311,7 +357,7 @@ def ejecutar(datos: Datos, cfg: Config, sim: simulacion.Simulacion, e1: escenari
         print("  Simulaciones de las variantes leídas de results/sensibilidad (misma configuración).", flush=True)
     var = costear(crudas, ctx)
     dif = diferencias(var, sim.anual)
-    return Sensibilidad(precio, precio_tabla, cond, var, dif, tornado(dif), umbral_coste_desborde(dif, cfg),
+    return Sensibilidad(precio, precio_tabla, mejor, cond, var, dif, tornado(dif), umbral_coste_desborde(dif, cfg),
                         correlacion(datos, cfg, e1, e2), modelo_ab(datos, cfg, e1, e2), usada)
 
 
@@ -362,7 +408,9 @@ def informe(r: Sensibilidad, cfg: Config) -> str:
                  f"{_dif(f['dif_media'])} ({_dif(f['dif_min'])} a {_dif(f['dif_max'])}) | {_num(f['ahorro_ruta'])} | "
                  f"{_num(f['ahorro_desbordes'])} | {_num(f['desbordes_sin'], 1)} / {_num(f['desbordes_con'], 1)} |")
 
-    L += ["", "## Coste del desborde con el que compensan los sensores", ""]
+    L += ["", "## Coste del desborde con el que compensan los sensores", "",
+          "Sensores en todos los contenedores frente a ninguno. Interpolación lineal entre los costes "
+          "probados: es aproximado, y con desbordes caros las réplicas se separan mucho.", ""]
     for t, u in r.umbral_desborde.items():
         if u["coste_desborde_que_iguala"] is None:
             L.append(f"- {NOMBRES[t]}: no se cruza hasta {_num(u['probado_hasta'])} € "
@@ -375,7 +423,10 @@ def informe(r: Sensibilidad, cfg: Config) -> str:
     L += ["", "## Precio del sensor", "",
           f"Hoy: {_num(s.instalacion_eur)} € de instalación en {_num(s.vida_util_anios)} años + "
           f"{_num(s.cuota_eur_mes, 2)} €/mes = {_num(s.coste_anual_eur, 2)} € por sensor y año.", "",
-          "| Política | Residuo | Sensores | Ahorro por sensor y año | Instalación que lo iguala | Cuota que lo iguala (con 165 €) |",
+          "Cada cantidad de sensores frente a no poner ninguno: el ahorro de ruta y desbordes que da cada "
+          "sensor y el precio con el que esa cantidad sale a la par con ninguno.", "",
+          f"| Política | Residuo | Sensores | Ahorro por sensor y año | Instalación con la que iguala a ninguno | "
+          f"Cuota con la que iguala (con {_num(s.instalacion_eur)} €) |",
           "|---|---|---:|---:|---:|---:|"]
     for _, f in r.precio.iterrows():
         inst = (f"{_num(f['instalacion_que_iguala'])} €" if f["instalacion_que_iguala"] > 0
@@ -384,6 +435,18 @@ def informe(r: Sensibilidad, cfg: Config) -> str:
                  else "ninguna")
         L.append(f"| {f['politica']} | {NOMBRES[f['tipo']]} | {f['sensores']} | {_num(f['ahorro_por_sensor_anio'], 1)} € | "
                  f"{inst} | {cuota} |")
+    L += ["", "### Cuántos sensores conviene poner según el precio", "",
+          "Ese precio de equilibrio no dice cuántos poner: para eso hay que comparar todas las cantidades a "
+          "la vez y quedarse con la más barata (también no poner ninguno). Solo entre las cantidades "
+          "simuladas, con las medias de las réplicas.", "",
+          "| Residuo | Instalación por sensor | Lo más barato |", "|---|---|---|"]
+    for _, f in r.mejor_precio.iterrows():
+        tramo = (f"desde {_num(f['desde_eur'])} €" if pd.isna(f["hasta_eur"]) else
+                 f"menos de {_num(f['hasta_eur'])} €" if f["desde_eur"] == 0 else
+                 f"de {_num(f['desde_eur'])} a {_num(f['hasta_eur'])} €")
+        hoy = " (hoy)" if f["incluye_precio_actual"] else ""
+        que = "ningún sensor" if f["sensores"] == 0 else f"{f['sensores']} sensores"
+        L.append(f"| {NOMBRES[f['tipo']]} | {tramo}{hoy} | {que} |")
     L += ["", "| Política | Residuo | " + " | ".join(f"Instalación {_num(p)} €" for p in cfg.sensibilidad.precio_instalacion_eur) + " |",
           "|---|---|" + "---:|" * len(cfg.sensibilidad.precio_instalacion_eur)]
     for (pol, t), g in r.precio_tabla.groupby(["politica", "tipo"], sort=False):
@@ -430,6 +493,7 @@ def guardar(r: Sensibilidad, cfg: Config, carpeta: Path) -> None:
     r.tornado.round(4).to_csv(carpeta / "tornado.csv", **w)
     r.precio.round(4).to_csv(carpeta / "precio_sensor.csv", **w)
     r.precio_tabla.round(4).to_csv(carpeta / "precio_instalacion.csv", **w)
+    r.mejor_precio.round(4).to_csv(carpeta / "precio_mejor_opcion.csv", **w)
     r.conductor.round(4).to_csv(carpeta / "conductor_jornada.csv", **w)
     r.correlacion.round(6).to_csv(carpeta / "correlacion.csv", **w)
     r.modelo_ab.round(6).to_csv(carpeta / "modelo_a_b.csv", **w)

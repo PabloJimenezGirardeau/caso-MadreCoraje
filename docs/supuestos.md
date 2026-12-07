@@ -46,8 +46,10 @@ El enunciado deja algunos puntos abiertos. Estas son las decisiones tomadas y su
 - **Carga.** Cada viaje debe caber en el vehículo con un 95 % de probabilidad, con los kg de cada
   contenedor a la hora real de llegada y contenedores independientes (correlación medida ≈ 0). El 5 %
   es por viaje, no por día. Nunca se circula con sobrecarga: si un contenedor no cabe, el conductor ve
-  el nivel al abrirlo (también en aceite), vuelve a descargar y regresa; el retraso puede hacer perder
-  paradas, y en el paso 5 se cobra todo. Si el plan probabilístico no cumple tras 6 intentos, se usa el
+  el nivel al abrirlo (también en aceite), vuelve a descargar y regresa si aún llega a tiempo; si no,
+  pierde la parada. En el paso 5 se cuentan los km y las horas de la ruta que hace el camión, desvíos
+  incluidos. En el año simulado la carga se planifica con la aproximación normal, sin la comprobación
+  por convolución (ver [simulacion.md](simulacion.md#4-las-políticas)). Si el plan probabilístico no cumple tras 6 intentos, se usa el
   respaldo físico (cada contenedor lleno). Justificación en
   [modelo_rutas.md](modelo_rutas.md#carga-con-kg-inciertos).
 - **Desbordes a la hora real.** Los contenedores se eligen con la llegada nominal de las 09:00 y los

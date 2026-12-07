@@ -30,9 +30,9 @@ Recogidas en las fechas reales de 2025; lo que habría encontrado el camión en 
 | % desbordados | 17,8 | 17,9 (17,0–18,8) |
 | Correlación de los desbordes por contenedor | — | 0,98 (0,95–0,99) |
 
-## Mundo simulado: comprobación con los sensores
+## Mundo simulado: comprobación de la calibración con los sensores
 
-Subidas diarias de las lecturas (28/09–23/11/2026) frente a las del mundo simulado con las mismas recogidas, el error del sensor y las mismas lecturas perdidas. El modelo del paso 4 no vio las lecturas.
+Subidas diarias de las lecturas (28/09–23/11/2026) frente a las del mundo simulado con las mismas recogidas, el error del sensor y las mismas lecturas perdidas. No es una validación independiente del mundo: su error del sensor y sus factores de día de la semana salen de estas lecturas. Sí lo es para los ritmos, que vienen del modelo del paso 4, que no vio las lecturas.
 
 | Residuo | Fuente | Subidas | Media laborable | Media fin de semana | Desviación | P10 | P90 |
 |---|---|---:|---:|---:|---:|---:|---:|
@@ -43,35 +43,39 @@ Subidas diarias de las lecturas (28/09–23/11/2026) frente a las del mundo simu
 
 ## Un año con cada política
 
-10 réplicas del año desde el 23/11/2026, la misma demanda para todas las políticas. Costes en € al año: ruta = km + conductor + descargas extra; desbordes a su coste unitario; sensores = instalación repartida en su vida útil + cuotas. Diferencia con «sin sensores» en la misma réplica: media y, entre paréntesis, percentiles 5 y 95.
+10 réplicas del año desde el 23/11/2026, la misma demanda para todas las políticas. Costes en € al año: ruta = km + conductor de la ruta que hace el camión, con las descargas imprevistas; desbordes a su coste unitario; sensores = instalación repartida en su vida útil + cuotas. Diferencia con «sin sensores» en la misma réplica: media y, entre paréntesis, percentiles 5 y 95.
 
 ### Textil
 
 | Política | Sensores | Visitas | Km | % casi vacíos | Desbordes | Ruta | Desbordes € | Sensores € | Total | Frente a sin sensores |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| rutas fijas | 0 | 1.570 | 4.129 | 4,6 | 342,4 | 10.853 | 10.272 | 0 | 21.125 | +6.742 (+6.200 a +7.428) |
-| sin sensores | 0 | 1.906 | 5.172 | 2,8 | 58,3 | 12.634 | 1.749 | 0 | 14.383 | — |
-| con sensores | 60 | 1.554 | 4.721 | 0,6 | 45,4 | 11.140 | 1.362 | 3.276 | 15.778 | +1.396 (+1.095 a +1.699) |
-| sensores en el 10 % | 6 | 1.796 | 5.035 | 1,2 | 60,0 | 12.162 | 1.800 | 328 | 14.290 | −93 (−323 a +87) |
-| sensores en el 25 % | 15 | 1.726 | 4.975 | 0,6 | 58,5 | 11.907 | 1.755 | 819 | 14.481 | +99 (−52 a +322) |
-| sensores en el 50 % | 30 | 1.654 | 4.906 | 0,6 | 52,7 | 11.630 | 1.581 | 1.638 | 14.849 | +467 (+97 a +766) |
-| sensores en el 75 % | 45 | 1.598 | 4.818 | 0,6 | 46,7 | 11.378 | 1.401 | 2.457 | 15.236 | +854 (+539 a +1.144) |
+| rutas fijas | 0 | 1.570 | 4.212 | 4,6 | 342,4 | 10.853 | 10.272 | 0 | 21.125 | +6.744 (+6.204 a +7.428) |
+| sin sensores | 0 | 1.906 | 5.200 | 2,8 | 58,3 | 12.631 | 1.749 | 0 | 14.380 | — |
+| con sensores | 60 | 1.554 | 4.738 | 0,6 | 45,5 | 11.137 | 1.365 | 3.276 | 15.778 | +1.397 (+1.098 a +1.699) |
+| sensores en el 10 % | 6 | 1.796 | 5.053 | 1,2 | 60,0 | 12.161 | 1.800 | 328 | 14.289 | −92 (−322 a +87) |
+| sensores en el 25 % | 15 | 1.726 | 4.990 | 0,6 | 58,6 | 11.907 | 1.758 | 819 | 14.484 | +103 (−51 a +322) |
+| sensores en el 50 % | 30 | 1.654 | 4.917 | 0,6 | 52,7 | 11.629 | 1.581 | 1.638 | 14.848 | +468 (+100 a +769) |
+| sensores en el 75 % | 45 | 1.598 | 4.828 | 0,6 | 46,7 | 11.376 | 1.401 | 2.457 | 15.234 | +854 (+542 a +1.144) |
+
+Viajes que no cupieron en el camión (descarga imprevista en la base): entre 0,4 y 0,9 de cada 100 en las políticas dinámicas. La planificación admite hasta 5 con la aproximación normal.
 
 Política más barata entre las dinámicas: **sensores en el 10 %** (6 sensores).
-Inversión 990 €; ahorro de ruta y desbordes 420 €/año menos 130 € de cuotas; se recupera en 3,4 años.
+Inversión 990 €; ahorro de ruta y desbordes 419 €/año menos 130 € de cuotas; se recupera en 3,4 años.
 Primeros contenedores a sensorizar (réplicas piloto): TEX-004, TEX-005, TEX-001, TEX-028, TEX-046, TEX-011.
 
 ### Aceite
 
 | Política | Sensores | Visitas | Km | % casi vacíos | Desbordes | Ruta | Desbordes € | Sensores € | Total | Frente a sin sensores |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| rutas fijas | 0 | 390 | 1.320 | 1,8 | 76,0 | 2.645 | 1.520 | 0 | 4.165 | +1.303 (+1.124 a +1.441) |
-| sin sensores | 0 | 385 | 1.592 | 0,0 | 4,3 | 2.776 | 86 | 0 | 2.862 | — |
-| con sensores | 30 | 366 | 1.566 | 0,1 | 5,1 | 2.715 | 102 | 1.638 | 4.455 | +1.594 (+1.511 a +1.701) |
-| sensores en el 10 % | 3 | 383 | 1.617 | 0,0 | 4,9 | 2.807 | 98 | 164 | 3.068 | +207 (+142 a +251) |
-| sensores en el 25 % | 8 | 378 | 1.618 | 0,0 | 4,5 | 2.807 | 90 | 437 | 3.333 | +472 (+378 a +537) |
+| rutas fijas | 0 | 390 | 1.390 | 1,8 | 76,0 | 2.645 | 1.520 | 0 | 4.165 | +1.303 (+1.124 a +1.441) |
+| sin sensores | 0 | 385 | 1.594 | 0,0 | 4,3 | 2.776 | 86 | 0 | 2.862 | — |
+| con sensores | 30 | 366 | 1.569 | 0,1 | 5,1 | 2.715 | 102 | 1.638 | 4.455 | +1.594 (+1.511 a +1.701) |
+| sensores en el 10 % | 3 | 383 | 1.619 | 0,0 | 4,9 | 2.807 | 98 | 164 | 3.068 | +207 (+142 a +251) |
+| sensores en el 25 % | 8 | 378 | 1.620 | 0,0 | 4,5 | 2.807 | 90 | 437 | 3.333 | +472 (+378 a +537) |
 | sensores en el 50 % | 15 | 373 | 1.605 | 0,0 | 4,5 | 2.774 | 90 | 819 | 3.683 | +821 (+719 a +921) |
-| sensores en el 75 % | 23 | 367 | 1.608 | 0,0 | 4,3 | 2.776 | 86 | 1.256 | 4.118 | +1.257 (+1.197 a +1.324) |
+| sensores en el 75 % | 23 | 367 | 1.609 | 0,0 | 4,3 | 2.776 | 86 | 1.256 | 4.118 | +1.257 (+1.197 a +1.324) |
+
+Viajes que no cupieron en el camión (descarga imprevista en la base): entre 0,0 y 0,2 de cada 100 en las políticas dinámicas. La planificación admite hasta 5 con la aproximación normal.
 
 Política más barata entre las dinámicas: **sin sensores** (0 sensores).
 Primeros contenedores a sensorizar (réplicas piloto): ACE-004, ACE-010, ACE-029, ACE-024, ACE-006, ACE-008.

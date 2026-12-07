@@ -83,7 +83,7 @@ procesos = 0                     # 0 = todos los núcleos
 [sensibilidad]
 # Paso 6 (ver docs/sensibilidad.md). Cada lista son los valores que se prueban; el resto, en su base.
 replicas = 6                                  # réplicas por variante (las primeras de la simulación anual)
-coste_desborde_factor = [0.5, 2.0, 3.3333333333, 5.0]   # × el coste del desborde (textil: 15, 60, 100, 150 €)
+coste_desborde_factor = [0.5, 2.0, 3.3333333333, 5.0, 6.6666666667, 8.3333333333]   # × el coste del desborde (textil: 15, 60, 100, 150, 200, 250 €)
 duracion_rachas_dias = [15.0, 30.0, 120.0]
 fin_de_semana = [1.0, 1.5]                    # entrega del fin de semana / laborable (1 = sin efecto)
 sigma_sensor = [2.0, 8.0]                     # error del sensor, en puntos

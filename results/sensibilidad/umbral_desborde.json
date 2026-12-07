@@ -1,12 +1,12 @@
 {
   "TEX": {
-    "coste_desborde_que_iguala": 144.9286024522982,
-    "probado_hasta": 150.0,
-    "dif_con_el_maximo": -57.82112666666823
+    "coste_desborde_que_iguala": null,
+    "probado_hasta": 249.999999999,
+    "dif_con_el_maximo": 701.2480433376674
   },
   "ACE": {
     "coste_desborde_que_iguala": null,
-    "probado_hasta": 100.0,
-    "dif_con_el_maximo": 1616.6893833333336
+    "probado_hasta": 166.66666666600003,
+    "dif_con_el_maximo": 1762.2359666659997
   }
 }

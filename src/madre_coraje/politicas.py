@@ -4,13 +4,19 @@ Todas las políticas ven el mismo mundo (la misma demanda). Cada mañana deciden
 camión ejecuta el plan en el mundo simulado y se apunta lo que pasa de verdad: kg, km, horas,
 desbordes y descargas extra cuando un viaje no cabe.
 
+La carga de cada viaje se planifica como en los pasos 3 y 4, con la aproximación normal de la suma
+(`carga.equivalencia`), pero sin la comprobación por convolución a la hora de llegada de
+`carga.resolver`: sería demasiado lenta para miles de días. Por eso aquí no se garantiza el riesgo
+máximo por viaje (`riesgo_carga_viaje`); lo que pasa cuando no cabe se simula (`ejecutar_plan`) y
+se cuenta (`descargas_extra`).
+
 Políticas:
 - `Fijas`: la situación actual. Cada contenedor se recoge cada 14 días (textil) o 28 (aceite),
   en la misma fase que en el histórico.
 - `Dinamica(con_sensor)`: rutas del paso 2 los días de ruta (textil L-X-V, aceite L) con el riesgo
-  máximo del 7 %. Los contenedores de `con_sensor` se estiman con el filtro del paso 3 a partir de
-  lecturas simuladas (±σ, 2 % perdidas); el resto, con el modelo del paso 4, que aprende de lo que
-  se pesa en cada recogida. Con todos es el escenario 1; con ninguno, el escenario 2.
+  máximo de su escenario (7 % en los dos). Los contenedores de `con_sensor` se estiman con el
+  filtro del paso 3 a partir de lecturas simuladas (±σ, 2 % perdidas); el resto, con el modelo del
+  paso 4, que aprende de lo que se pesa en cada recogida. Con todos es el escenario 1; con ninguno, el escenario 2.
 """
 
 from __future__ import annotations
@@ -217,23 +223,117 @@ class Fijas:
 
 @dataclass
 class Cuenta:
-    """Lo que pasa de verdad con un residuo a lo largo del año."""
+    """Lo que pasa de verdad con un residuo a lo largo del año: la ruta que hace el camión, no la
+    planificada (salvo `km_planificados`)."""
 
     dias_de_ruta: int = 0
-    viajes: int = 0
+    viajes: int = 0                    # vueltas a la base a descargar, contando las imprevistas
     visitas: int = 0
     km: float = 0.0
-    coste_km: float = 0.0
-    coste_conductor: float = 0.0
+    km_planificados: float = 0.0
+    coste_km: float = 0.0              # km recorridos, desvíos incluidos
+    coste_conductor: float = 0.0       # de la salida a la vuelta real, desvíos incluidos
     kg: float = 0.0
     casi_vacios: int = 0
     desbordes: int = 0
     descargas_extra: int = 0
-    coste_descargas_extra: float = 0.0
+    coste_descargas_extra: float = 0.0  # informativo: la parte de coste_km + coste_conductor que son desvíos
     aplazados: int = 0                 # obligatorios que el plan ya no metía en la jornada
-    perdidas_por_retraso: int = 0      # paradas que la descarga extra deja fuera de la jornada o del Centro
+    perdidas_por_retraso: int = 0      # paradas del plan que, tras un desvío, ya no caben en el horario
     visitas_por_contenedor: dict = field(default_factory=dict)
     desbordes_por_contenedor: dict = field(default_factory=dict)
+
+
+@dataclass
+class Visita:
+    id: str
+    llegada: float      # minutos desde medianoche
+    nivel: float        # % de la capacidad al llegar, sin tope (≥ 100: desbordado)
+    kg: float
+
+
+@dataclass
+class Realizado:
+    """Lo que hace el camión con un plan en el mundo simulado."""
+
+    visitas: list[Visita] = field(default_factory=list)
+    km: float = 0.0
+    fin: float = 0.0            # hora de vuelta a la base, ya descargado
+    viajes: int = 0             # vueltas a la base a descargar
+    descargas_extra: int = 0
+    km_desvios: float = 0.0
+    min_desvios: float = 0.0    # conduciendo y descargando por los desvíos
+    perdidas: int = 0
+
+
+TOL = 1e-6
+
+
+def ejecutar_plan(viajes: list[list[str]], nivel_en, capacidad: dict[str, float], residuo, jornada,
+                  dist: pd.DataFrame, restringidos: set[str]) -> Realizado:
+    """El camión sigue el plan con el reloj y la carga reales.
+
+    `nivel_en(i, minuto)`: nivel real del contenedor i en ese minuto. Antes de ir a una parada se
+    comprueba que da tiempo a vaciarla dentro de su horario (en el Centro, terminar antes de su
+    cierre; en todas, volver y descargar antes del fin de la jornada); si no, se pierde. Si al llegar
+    el contenedor no cabe en lo que queda, el conductor va a la base a descargar y vuelve a por él,
+    si aún llega a tiempo. Así el camión nunca va sobrecargado ni fuera de horario."""
+    r = Realizado()
+    minutos = jornada.minutos
+    reloj, pos, carga = float(jornada.inicio), BASE, 0.0
+
+    def a_tiempo(i: str, llegada: float) -> float | None:
+        """Hora a la que empieza el vaciado (esperando a que abra el Centro), o None si no da tiempo."""
+        if i in restringidos:
+            llegada = max(llegada, jornada.centro_inicio)
+            if llegada + residuo.min_vaciado > jornada.centro_fin + TOL:
+                return None
+        salida = llegada + residuo.min_vaciado
+        if salida + minutos(float(dist.at[i, BASE])) + residuo.min_descarga > jornada.fin + TOL:
+            return None
+        return llegada
+
+    def kg_en(i: str, minuto: float) -> float:
+        return min(nivel_en(i, minuto), LLENO) / 100 * capacidad[i]
+
+    for viaje in viajes:
+        for i in viaje:
+            llegada = a_tiempo(i, reloj + minutos(float(dist.at[pos, i])))
+            if llegada is None:
+                r.perdidas += 1
+                continue
+            r.km += float(dist.at[pos, i])
+            pos = i
+            kg = kg_en(i, llegada)
+            if carga + kg > residuo.carga_util_kg + 1e-9:
+                ida, vuelta = float(dist.at[i, BASE]), float(dist.at[BASE, i])
+                en_base = llegada + minutos(ida) + residuo.min_descarga
+                r.km += ida
+                r.km_desvios += ida
+                r.min_desvios += minutos(ida) + residuo.min_descarga
+                r.descargas_extra += 1
+                r.viajes += 1
+                carga, pos, reloj = 0.0, BASE, en_base
+                llegada = a_tiempo(i, en_base + minutos(vuelta))
+                if llegada is None:
+                    r.perdidas += 1
+                    continue
+                r.km += vuelta
+                r.km_desvios += vuelta
+                r.min_desvios += minutos(vuelta)
+                pos = i
+                kg = kg_en(i, llegada)
+            carga += kg
+            r.visitas.append(Visita(i, llegada, nivel_en(i, llegada), kg))
+            reloj = llegada + residuo.min_vaciado
+        if pos != BASE:
+            tramo = float(dist.at[pos, BASE])
+            r.km += tramo
+            reloj += minutos(tramo) + residuo.min_descarga
+            r.viajes += 1
+            carga, pos = 0.0, BASE
+    r.fin = reloj
+    return r
 
 
 def simular(politica, mundo: Mundo, nivel_inicial: np.ndarray, datos: Datos, cfg: Config, sigma: float,
@@ -251,6 +351,9 @@ def simular(politica, mundo: Mundo, nivel_inicial: np.ndarray, datos: Datos, cfg
     hora_lectura = cfg.planificacion.hora_lectura / 1440
     j = cfg.jornada
     restringidos = datos.restringidos
+    # Riesgo máximo del escenario que corresponde: con algún sensor, el del 1; sin ninguno, el del 2.
+    # (En las fijas no influye: cada contenedor que toca es obligatorio.)
+    riesgo = cfg.escenario1.riesgo_max if politica.con_sensor else cfg.escenario2.riesgo_max
 
     for t in range(n_dias):
         fecha = mundo.fechas[t]
@@ -271,57 +374,38 @@ def simular(politica, mundo: Mundo, nivel_inicial: np.ndarray, datos: Datos, cfg
             if not politica.es_dia_de_ruta(tipo, fecha):
                 continue
             est = politica.estimaciones(tipo, fecha, por_tipo[tipo], capacidad)
-            p = escenario1.crear_problema(est, datos, residuo, cfg, cfg.escenario1.riesgo_max)
+            p = escenario1.crear_problema(est, datos, residuo, cfg, riesgo)
             s = resolver_heuristica(p, iteraciones=ITERACIONES, semilla=t)
             c = cuentas[tipo]
             if not s.viajes:
                 continue
             c.dias_de_ruta += 1
-            c.viajes += len(s.viajes)
-            c.km += s.plan.km
-            c.coste_km += s.plan.coste_km
-            c.coste_conductor += s.plan.coste_conductor
             c.aplazados += len(s.aplazados)
-            # Contingencia (el vehículo nunca va sobrecargado): al llegar, el conductor ve el nivel
-            # (en aceite, por la boca del contenedor) y, si no cabe en lo que le queda, va a la base a
-            # descargar y vuelve a por él. El desvío se cobra y retrasa el resto del día; una parada
-            # que ya no llega a tiempo (jornada o ventana del Centro) se pierde y el contenedor sigue
-            # llenándose. Los km planificados se cobran igual (lado prudente).
-            carga_viaje: dict[int, float] = {}
-            retraso = 0.0
-            for x in s.plan.paradas:
-                k = idx[x.id]
-                llegada = x.llegada + retraso
-                vuelta = j.minutos(float(datos.distancias.at[x.id, BASE]))
-                limite = (j.centro_fin if x.id in restringidos
-                          else j.fin - residuo.min_vaciado - vuelta - residuo.min_descarga)
-                if retraso > 0 and llegada > limite:
-                    c.perdidas_por_retraso += 1
-                    continue
-                kg = min(nivel[k] + llegada / 1440 * dep[k], LLENO) / 100 * capacidad[x.id]
-                antes = carga_viaje.get(x.viaje, 0.0)
-                if antes + kg > residuo.carga_util_kg + 1e-9:
-                    km = float(datos.distancias.at[x.id, BASE] + datos.distancias.at[BASE, x.id])
-                    desvio = j.minutos(km) + residuo.min_descarga
-                    c.descargas_extra += 1
-                    c.coste_descargas_extra += (km * (residuo.coste_eur_km + j.conductor_eur_h / j.velocidad_kmh)
-                                                + residuo.min_descarga / 60 * j.conductor_eur_h)
-                    retraso += desvio
-                    llegada += desvio
-                    antes = 0.0
-                tau = llegada / 1440
-                ahora = nivel[k] + tau * dep[k]
-                if ahora >= LLENO and not en_desborde[k]:
+            c.km_planificados += s.plan.km
+            # El conductor ve el nivel al llegar (en aceite, por la boca del contenedor): ver ejecutar_plan.
+            hecho = ejecutar_plan(s.plan.viajes, lambda i, minuto: nivel[idx[i]] + minuto / 1440 * dep[idx[i]],
+                                  capacidad, residuo, j, datos.distancias, restringidos)
+            c.viajes += hecho.viajes
+            c.km += hecho.km
+            c.coste_km += hecho.km * residuo.coste_eur_km
+            c.coste_conductor += (hecho.fin - j.inicio) / 60 * j.conductor_eur_h
+            c.descargas_extra += hecho.descargas_extra
+            c.coste_descargas_extra += (hecho.km_desvios * residuo.coste_eur_km
+                                        + hecho.min_desvios / 60 * j.conductor_eur_h)
+            c.perdidas_por_retraso += hecho.perdidas
+            for v in hecho.visitas:
+                k = idx[v.id]
+                tau = v.llegada / 1440
+                assert 0.0 <= tau < 1.0, "la visita cae fuera del día"
+                if v.nivel >= LLENO and not en_desborde[k]:
                     c.desbordes += 1
-                    c.desbordes_por_contenedor[x.id] = c.desbordes_por_contenedor.get(x.id, 0) + 1
-                kg = min(ahora, LLENO) / 100 * capacidad[x.id]
-                carga_viaje[x.viaje] = antes + kg
+                    c.desbordes_por_contenedor[v.id] = c.desbordes_por_contenedor.get(v.id, 0) + 1
                 c.visitas += 1
-                c.visitas_por_contenedor[x.id] = c.visitas_por_contenedor.get(x.id, 0) + 1
-                c.kg += kg
-                estado = estado_observado(ahora, *bandas[tipo])
+                c.visitas_por_contenedor[v.id] = c.visitas_por_contenedor.get(v.id, 0) + 1
+                c.kg += v.kg
+                estado = estado_observado(v.nivel, *bandas[tipo])
                 c.casi_vacios += estado == "casi vacío"
-                politica.vaciado(tipo, x.id, fecha + pd.Timedelta(minutes=llegada), ahora, estado)
+                politica.vaciado(tipo, v.id, fecha + pd.Timedelta(minutes=v.llegada), v.nivel, estado)
                 vaciado_a[k] = tau
 
         # Final del día: lo que queda depositado y los desbordes nuevos.

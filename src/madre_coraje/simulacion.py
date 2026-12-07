@@ -30,6 +30,7 @@ class Simulacion:
     anual: pd.DataFrame = None                      # una fila por réplica, política y residuo
     resumen: pd.DataFrame = None                    # media e intervalo por política y residuo
     decision: dict = None
+    riesgo_carga_viaje: float = None                # el de la planificación, para el informe
 
 
 # --- el año con cada política, en paralelo -----------------------------------------------------
@@ -92,7 +93,8 @@ def aplicar(ctx: Contexto, variante: Variante) -> Contexto:
         elif clave == "lecturas_perdidas":
             cfg = replace(cfg, sensor=replace(cfg.sensor, lecturas_perdidas=valor))
         elif clave == "riesgo_max":
-            cfg = replace(cfg, escenario1=replace(cfg.escenario1, riesgo_max=valor))
+            cfg = replace(cfg, escenario1=replace(cfg.escenario1, riesgo_max=valor),
+                          escenario2=replace(cfg.escenario2, riesgo_max=valor))
         else:
             raise KeyError(f"variante desconocida: {clave}")
     return replace(ctx, cfg=cfg, dias_semana=dias, sigma=sigma)
@@ -156,7 +158,7 @@ def ordenar_por_valor(piloto: pd.DataFrame, cfg: Config,
 
 def costes(anual: pd.DataFrame, cfg: Config) -> pd.DataFrame:
     a = anual.copy()
-    a["coste_ruta"] = a["coste_km"] + a["coste_conductor"] + a["coste_descargas_extra"]
+    a["coste_ruta"] = a["coste_km"] + a["coste_conductor"]       # ruta realizada: desvíos incluidos
     a["coste_desbordes"] = a["desbordes"] * a["tipo"].map({t: r.coste_desborde_eur for t, r in cfg.residuos.items()})
     a["coste_sensores"] = a["sensores"] * cfg.sensor.coste_anual_eur
     a["coste_total"] = a["coste_ruta"] + a["coste_desbordes"] + a["coste_sensores"]
@@ -164,7 +166,7 @@ def costes(anual: pd.DataFrame, cfg: Config) -> pd.DataFrame:
     return a
 
 
-COLUMNAS = ["sensores", "dias_de_ruta", "viajes", "visitas", "km", "kg", "pct_casi_vacios", "desbordes",
+COLUMNAS = ["sensores", "dias_de_ruta", "viajes", "visitas", "km", "km_planificados", "kg", "pct_casi_vacios", "desbordes",
             "descargas_extra", "perdidas_por_retraso", "coste_km", "coste_conductor", "coste_descargas_extra", "coste_ruta",
             "coste_desbordes", "coste_sensores", "coste_total"]
 
@@ -180,6 +182,8 @@ def resumir(a: pd.DataFrame) -> pd.DataFrame:
             f[c] = float(g[c].mean())
         for c in ("coste_total", "desbordes", "dif_vs_sin"):
             f[c + "_p5"], f[c + "_p95"] = float(g[c].quantile(0.05)), float(g[c].quantile(0.95))
+        planificados = g["viajes"].sum() - g["descargas_extra"].sum()      # sin las vueltas imprevistas
+        f["descargas_extra_por_100_viajes"] = 100 * float(g["descargas_extra"].sum() / max(planificados, 1))
         filas.append(f)
     return pd.DataFrame(filas)
 
@@ -242,7 +246,7 @@ def ejecutar(datos: Datos, cfg: Config, modelos: dict[str, Modelo], diagnostico:
     csen = mundo.comprobar_sensores(modelos, dias, datos.contenedores, datos.historico, datos.lecturas,
                                     sensores.estimar_sigma(series), sc.replicas_comprobacion, sc.semilla + 500,
                                     sc.duracion_rachas_dias)
-    r = Simulacion(dias, c25, csen)
+    r = Simulacion(dias, c25, csen, riesgo_carga_viaje=cfg.planificacion.riesgo_carga_viaje)
     if anio:
         ctx = contexto(datos, cfg, modelos, sensores_dia, estimaciones_historico, dias)
         r.orden_sensores, r.valor_piloto, r.anual, r.resumen, r.decision = simular_anio(ctx)
@@ -283,10 +287,11 @@ def informe(r: Simulacion) -> str:
             L.append(f"| {nombre} | {real} | {_num(f['simulado_media'], d)} "
                      f"({_num(f['simulado_min'], d)}–{_num(f['simulado_max'], d)}) |")
         L.append("")
-    L += ["## Mundo simulado: comprobación con los sensores", "",
+    L += ["## Mundo simulado: comprobación de la calibración con los sensores", "",
           "Subidas diarias de las lecturas (28/09–23/11/2026) frente a las del mundo simulado con las mismas "
-          "recogidas, el error del sensor y las mismas lecturas perdidas. El modelo del paso 4 no vio las "
-          "lecturas.", "",
+          "recogidas, el error del sensor y las mismas lecturas perdidas. No es una validación independiente "
+          "del mundo: su error del sensor y sus factores de día de la semana salen de estas lecturas. Sí lo es "
+          "para los ritmos, que vienen del modelo del paso 4, que no vio las lecturas.", "",
           "| Residuo | Fuente | Subidas | Media laborable | Media fin de semana | Desviación | P10 | P90 |",
           "|---|---|---:|---:|---:|---:|---:|---:|"]
     for _, f in r.comprobacion_sensores.sort_values(["tipo", "fuente"], ascending=[False, True]).iterrows():
@@ -302,7 +307,7 @@ def informe_politicas(r: Simulacion) -> list[str]:
     n = int(r.resumen["replicas"].max())
     L = ["## Un año con cada política", "",
          f"{n} réplicas del año desde el 23/11/2026, la misma demanda para todas las políticas. Costes en € al "
-         "año: ruta = km + conductor + descargas extra; desbordes a su coste unitario; sensores = instalación "
+         "año: ruta = km + conductor de la ruta que hace el camión, con las descargas imprevistas; desbordes a su coste unitario; sensores = instalación "
          "repartida en su vida útil + cuotas. Diferencia con «sin sensores» en la misma réplica: media y, "
          "entre paréntesis, percentiles 5 y 95.", ""]
     for tipo in NOMBRES:
@@ -317,6 +322,10 @@ def informe_politicas(r: Simulacion) -> list[str]:
             L.append(f"| {f['politica']} | {_num(f['sensores'])} | {_num(f['visitas'])} | {_num(f['km'])} | "
                      f"{_num(f['pct_casi_vacios'], 1)} | {_num(f['desbordes'], 1)} | {_num(f['coste_ruta'])} | "
                      f"{_num(f['coste_desbordes'])} | {_num(f['coste_sensores'])} | {_num(f['coste_total'])} | {dif} |")
+        dinamicas = g[g["politica"] != "rutas fijas"]["descargas_extra_por_100_viajes"]
+        L += ["", f"Viajes que no cupieron en el camión (descarga imprevista en la base): entre "
+                  f"{_num(dinamicas.min(), 1)} y {_num(dinamicas.max(), 1)} de cada 100 en las políticas dinámicas. "
+                  f"La planificación admite hasta {_num(100 * r.riesgo_carga_viaje)} con la aproximación normal."]
         d = r.decision[tipo]
         L += ["", f"Política más barata entre las dinámicas: **{d['politica']}** ({d['sensores']} sensores)."]
         if d["sensores"]:

@@ -1,0 +1,7 @@
+tipo,desde_eur,hasta_eur,sensores,politica,incluye_precio_actual
+ACE,0.0,,0,sin sensores,True
+TEX,0.0,36.3297,45,sensores en el 75 %,False
+TEX,36.3297,43.4402,30,sensores en el 50 %,False
+TEX,43.4402,56.681,15,sensores en el 25 %,False
+TEX,56.681,241.4272,6,sensores en el 10 %,True
+TEX,241.4272,,0,sin sensores,False

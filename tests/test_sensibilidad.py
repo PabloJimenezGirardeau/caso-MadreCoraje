@@ -69,9 +69,25 @@ def test_reutilizar_lo_guardado(corto, datos, e1, e2):
     assert r2.reutilizada
     num = r.diferencias.select_dtypes("number").columns
     assert np.allclose(r2.diferencias[num].to_numpy(float), r.diferencias[num].to_numpy(float), equal_nan=True)
-    # Con otra configuración no se reutiliza.
-    otra = replace(c, sensibilidad=replace(c.sensibilidad, replicas=3))
-    assert sensibilidad._huella(otra) != sensibilidad._huella(c)
+    # Con otra configuración no se reutiliza: en cualquier apartado, también el del escenario 2.
+    huella = sensibilidad._huella(c)
+    for otra in (replace(c, sensibilidad=replace(c.sensibilidad, replicas=3)),
+                 replace(c, escenario2=replace(c.escenario2, riesgo_max=0.10)),
+                 replace(c, planificacion=replace(c.planificacion, riesgo_carga_viaje=0.10))):
+        assert sensibilidad._huella(otra) != huella
+
+
+def test_huella_de_datos_y_codigo(cfg, tmp_path):
+    """Si cambian los datos de entrada o el código, la huella cambia."""
+    for carpeta, archivo in (("data/raw", "contenedores.csv"), ("src/madre_coraje", "mundo.py")):
+        (tmp_path / carpeta).mkdir(parents=True)
+        (tmp_path / carpeta / archivo).write_text("uno\n", encoding="utf-8")
+    antes = sensibilidad._huella(cfg, tmp_path)
+    assert sensibilidad._huella(cfg, tmp_path) == antes
+    (tmp_path / "data/raw/contenedores.csv").write_text("dos\n", encoding="utf-8")
+    despues_datos = sensibilidad._huella(cfg, tmp_path)
+    (tmp_path / "src/madre_coraje/mundo.py").write_text("dos\n", encoding="utf-8")
+    assert len({antes, despues_datos, sensibilidad._huella(cfg, tmp_path)}) == 3
 
 
 def test_correlacion_del_23_11(corto):
@@ -111,3 +127,17 @@ def test_informe(corto):
     for titulo in ("Qué parámetros mueven la decisión", "Precio del sensor", "contenedores correlacionados",
                    "otros a y b"):
         assert titulo in texto
+
+
+def test_mejor_opcion_segun_el_precio(cfg):
+    """Cuota 1,80 €/mes y 5 años: n sensores cuestan n·(P/5 + 21,6) − A_n frente a ninguno.
+    Con A_2 = 100 y A_4 = 150: 2 iguala a ninguno en P = 142; 4 iguala a 2 en P = 17."""
+    from dataclasses import replace as cambiar
+    c = cambiar(cfg, sensor=cambiar(cfg.sensor, cuota_eur_mes=1.8, vida_util_anios=5, instalacion_eur=100.0))
+    precio = pd.DataFrame({"politica": ["dos", "cuatro"], "tipo": "TEX", "sensores": [2, 4],
+                           "ahorro_por_sensor_anio": [50.0, 37.5]})
+    t = sensibilidad.mejor_por_precio(precio, c)
+    assert list(t["sensores"]) == [4, 2, 0]
+    assert t["desde_eur"].tolist()[1:] == pytest.approx([17.0, 142.0])
+    assert pd.isna(t["hasta_eur"].iloc[-1])
+    assert t["incluye_precio_actual"].tolist() == [False, True, False]

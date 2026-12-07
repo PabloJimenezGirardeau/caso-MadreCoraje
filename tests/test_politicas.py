@@ -6,6 +6,9 @@ import pandas as pd
 import pytest
 
 from madre_coraje import simulacion
+from madre_coraje.config import Jornada, Residuo
+from madre_coraje.politicas import ejecutar_plan
+from madre_coraje.rutas.plan import construir_plan
 
 
 @pytest.fixture(scope="module")
@@ -83,3 +86,79 @@ def test_contingencia_si_no_cabe(datos, cfg, e1, e2):
     r, j = cfg.residuos["TEX"], cfg.jornada
     # Cada descarga extra cuesta al menos el tiempo de descarga, y algo de km.
     assert tex["coste_descargas_extra"] / tex["descargas_extra"] > r.min_descarga / 60 * j.conductor_eur_h
+    # La ruta que se cuenta es la realizada: el coste de ruta es solo km + conductor (desvíos dentro).
+    assert tex["km"] > 0 and tex["coste_km"] == pytest.approx(tex["km"] * r.coste_eur_km)
+
+
+# --- ejecución de un plan, con casos calculados a mano ----------------------------------------
+# A 60 km/h un km es un minuto. Base-A 10 km, Base-B 20, A-B 15. Salida a las 08:00 (480).
+# Vaciar 6 min, descargar 15. Los dos contenedores llenos (220 kg) no caben juntos en 300 kg.
+
+NODOS = ["BASE", "A", "B"]
+DIST = pd.DataFrame([[0, 10, 20], [10, 0, 15], [20, 15, 0]], index=NODOS, columns=NODOS, dtype=float)
+RES = Residuo("TEX", "Textil", 220.0, 300.0, 0.5, 6.0, 15.0, 30.0, 14)
+LLENOS = lambda i, minuto: 100.0
+CAP = {"A": 220.0, "B": 220.0}
+
+
+def jornada(fin=900, centro_inicio=480, centro_fin=660):
+    return Jornada(inicio=480, fin=fin, centro_inicio=centro_inicio, centro_fin=centro_fin, velocidad_kmh=60.0,
+                   conductor_eur_h=20.0)
+
+
+def test_sin_incidencias_es_el_plan():
+    j = jornada()
+    medios = lambda i, minuto: 30.0
+    r = ejecutar_plan([["A", "B"]], medios, CAP, RES, j, DIST, set())
+    plan = construir_plan([["A", "B"]], {"A": 66.0, "B": 66.0}, DIST, RES, j)
+    assert r.km == pytest.approx(plan.km) and r.fin == pytest.approx(plan.fin)
+    assert [v.llegada for v in r.visitas] == [p.llegada for p in plan.paradas]
+    assert (r.viajes, r.descargas_extra, r.perdidas) == (1, 0, 0)
+
+
+def test_desvio_a_descargar():
+    """A a las 08:10, sale 08:16; B a las 08:31 no cabe: base 08:51 + 15 = 09:06; B de nuevo a las
+    09:26, sale 09:32; vuelta 09:52 + 15 = 10:07 (607)."""
+    r = ejecutar_plan([["A", "B"]], LLENOS, CAP, RES, jornada(), DIST, set())
+    assert [(v.id, v.llegada) for v in r.visitas] == [("A", 490.0), ("B", 566.0)]
+    assert r.fin == pytest.approx(607.0)
+    assert r.km == pytest.approx(10 + 15 + 20 + 20 + 20)      # el planificado era 45
+    assert r.km_desvios == pytest.approx(40.0) and r.min_desvios == pytest.approx(20 + 15 + 20)
+    assert (r.viajes, r.descargas_extra, r.perdidas) == (2, 1, 0)
+
+
+def test_desvio_que_deja_la_parada_fuera_del_centro():
+    """B está en el Centro, que cierra a las 09:30 (570): tras descargar llegaría a las 09:26 y
+    terminaría a las 09:32. Se pierde y el camión ya está en la base (09:06)."""
+    r = ejecutar_plan([["A", "B"]], LLENOS, CAP, RES, jornada(centro_fin=570), DIST, {"B"})
+    assert [v.id for v in r.visitas] == ["A"]
+    assert r.perdidas == 1 and r.fin == pytest.approx(546.0)
+    assert r.km == pytest.approx(10 + 15 + 20)               # no vuelve a B
+
+
+def test_espera_a_que_abra_el_centro():
+    """B en el Centro, que abre a las 09:00: llega a las 08:31 y espera."""
+    medios = lambda i, minuto: 30.0
+    r = ejecutar_plan([["A", "B"]], medios, CAP, RES, jornada(centro_inicio=540), DIST, {"B"})
+    assert [(v.id, v.llegada) for v in r.visitas] == [("A", 490.0), ("B", 540.0)]
+    assert r.fin == pytest.approx(540 + 6 + 20 + 15)
+
+
+def test_desvio_en_la_ultima_parada_y_fin_de_jornada():
+    """Jornada hasta las 10:00 (600): volver a B tras descargar acabaría a las 10:07."""
+    r = ejecutar_plan([["A", "B"]], LLENOS, CAP, RES, jornada(fin=600), DIST, set())
+    assert [v.id for v in r.visitas] == ["A"] and r.perdidas == 1
+    assert r.fin <= 600
+
+
+def test_ninguna_visita_fuera_de_horario():
+    """Con cualquier orden y horario, el camión nunca termina fuera de la jornada ni del Centro."""
+    for fin in (560, 600, 640, 900):
+        for centro_inicio, centro_fin in ((480, 520), (480, 560), (540, 600), (540, 640)):
+            j = jornada(fin=fin, centro_inicio=centro_inicio, centro_fin=centro_fin)
+            for viajes in ([["A", "B"]], [["B", "A"]], [["A"], ["B"]]):
+                r = ejecutar_plan(viajes, LLENOS, CAP, RES, j, DIST, {"B"})
+                assert r.fin <= fin + 1e-9
+                for v in r.visitas:
+                    if v.id == "B":
+                        assert j.centro_inicio <= v.llegada and v.llegada + RES.min_vaciado <= centro_fin + 1e-9

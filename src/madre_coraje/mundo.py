@@ -162,7 +162,9 @@ def comprobar_sensores(modelos: dict[str, Modelo], dias_semana: dict[str, np.nda
                        historico_df: pd.DataFrame, lecturas: pd.DataFrame, sigma: float, replicas: int,
                        semilla: int = 926, duracion_rachas: float = DURACION_RACHAS) -> pd.DataFrame:
     """Subidas diarias del periodo con sensores (28/09–23/11/2026): las leídas frente a las simuladas
-    con las recogidas reales y el error del sensor. El modelo del paso 4 nunca vio las lecturas."""
+    con las recogidas reales y el error del sensor. Es una comprobación de la calibración, no una
+    validación independiente: el error del sensor y los factores de día de la semana del mundo salen de
+    estas mismas lecturas. Los ritmos vienen del modelo del paso 4, que nunca vio las lecturas."""
     tabla = lecturas.assign(dia=lecturas["fecha_hora"].dt.normalize()).pivot(
         index="dia", columns="id", values="nivel_pct")
     recogidas = set(zip(historico_df["id"], historico_df["fecha"]))
