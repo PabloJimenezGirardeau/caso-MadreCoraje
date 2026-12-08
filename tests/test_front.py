@@ -60,7 +60,7 @@ def test_guardar(tmp_path, datos):
 
 def test_la_pagina_carga_sus_scripts():
     html = (RAIZ / "front" / "index.html").read_text(encoding="utf-8")
-    for js in ("datos.js", "js/comun.js", "js/graficos.js", "js/mapa.js", "js/app.js"):
+    for js in ("datos.js", "js/comun.js", "js/graficos.js", "js/herramienta.js", "js/preguntas.js", "js/app.js"):
         assert f'src="{js}"' in html
         if js != "datos.js":
             assert (RAIZ / "front" / js).exists()

@@ -69,7 +69,7 @@
       // anotaciones: llave sobre los peores y sobre los que nunca desbordan
       const n = des.peores.length;
       const xa0 = x(filas[0].id), xa1 = x(filas[n - 1].id) + x.bandwidth();
-      const ya = y(filas[0].desbordes) - 14;
+      const ya = Math.max(y(filas[0].desbordes) - 14, 0); // sin pisar la etiqueta del eje
       const llave = (x0, x1, yy) => `M${x0},${yy + 6}V${yy}H${x1}V${yy + 6}`;
       g.append("path").attr("class", "guia").attr("d", llave(xa0, xa1, ya));
       g.append("text").attr("class", "anotacion fuerte").attr("x", xa0).attr("y", ya - 26).text(`${n} contenedores`);

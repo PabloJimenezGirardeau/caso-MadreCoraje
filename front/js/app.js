@@ -1,37 +1,17 @@
-/* Arranque: cifras del texto, portada, relato, simulador de precio, decisión y navegación. */
+/* Arranque: pestañas, cifras del texto, portada, simulador de precio, decisión y navegación. */
 (function () {
   "use strict";
   const { D, fmt } = MC;
   const P = D.parametros;
-  const plural = (n, uno, varios) => `${fmt.n(n)} ${n === 1 ? uno : varios}`;
   const lista = (xs) => (xs.length <= 1 ? xs.join("") : xs.slice(0, -1).join(", ") + " y " + xs[xs.length - 1]);
 
   // ---------------------------------------------------------------- cifras que dependen del residuo
   function valores(t) {
     const nombre = MC.nombre(t);
-    const ind = D.diagnostico.resumen.indicadores[t];
     const des = D.diagnostico.resumen.desequilibrio[t];
-    const e1 = D.escenario1.contenedores.filter((d) => d.tipo === t);
-    const sel1 = e1.filter((d) => d.decision !== "no se recoge");
-    const i1 = D.escenario1.resumen.indicadores[t];
-    const i2 = D.escenario2.resumen.indicadores[t];
-    const i2s = D.escenario2.resumen.indicadores_segun_sensores[t];
-    const comp = D.escenario2.resumen.comparacion_escenario1[t];
     const fijas = MC.politica(t, "rutas fijas"), sin = MC.politica(t, "sin sensores"), con = MC.politica(t, "con sensores");
-    const dec = D.simulacion.decision[t];
     const tornado = D.sensibilidad.tornado.filter((d) => d.tipo === t).sort((a, b) => b.rango - a.rango);
     const umbral = D.sensibilidad.umbral_desborde[t];
-
-    // ruta sin sensores frente a con sensores
-    const soloSin = comp.solo_sin_sensores, soloCon = comp.solo_con_sensores;
-    let coinciden = `Coinciden en ${plural(comp.en_ambos.length, "contenedor", "contenedores")}.`;
-    if (soloSin.length) coinciden += ` La ruta sin sensores añade ${plural(soloSin.length, "que no hacía falta", "que no hacían falta")}`;
-    if (soloCon.length) coinciden += `${soloSin.length ? " y" : " La ruta sin sensores"} se deja <strong>${plural(soloCon.length, "que el sensor sí veía", "que el sensor sí veía")}</strong> (${lista(soloCon)})`;
-    if (soloSin.length || soloCon.length) coinciden += ".";
-    const deja = Object.entries(comp.p_no_sensores_de_los_que_deja || {}).sort((a, b) => b[1] - a[1]);
-    const peor = deja.length
-      ? `El peor olvido es ${deja[0][0]}: según su sensor, tenía un ${fmt.p(deja[0][1])} de probabilidad de desbordar antes de la siguiente ruta.`
-      : `En ${nombre} no se deja ninguno que el sensor viera en riesgo: la ruta sin sensores solo recoge de más.`;
 
     // sensorización parcial
     const parciales = MC.politicas(t).filter((d) => d.sensores > 0);
@@ -59,29 +39,15 @@
         : `En ${nombre} no compensa ni con ${fmt.eur(umbral.probado_hasta)} por desborde (${fmt.eurSigno(umbral.dif_con_el_maximo)} al año): sin sensores ya desborda solo ${fmt.n(sin.desbordes, 0)} veces al año, y el sensor no las evita.`;
 
     return {
-      nombre, frecuencia: P.residuos[t].frecuencia_dias, visitas: fmt.n(ind.visitas),
-      pct_desbordes: fmt.pct(ind.pct_desbordes), pct_casi_vacios: fmt.pct(ind.pct_casi_vacios),
+      nombre, frecuencia: P.residuos[t].frecuencia_dias,
       n_peores: fmt.n(des.peores.length), pct_peores: fmt.pct(des.pct_desbordes_de_los_peores, 0),
       sin_desbordes: fmt.n(des.sin_desbordes), pct_visitas_sin_desbordes: fmt.pct(des.sin_desbordes_pct_visitas, 0),
-      coste_rutas_2025: fmt.eur(ind.coste_rutas), coste_desbordes_2025: fmt.eur(ind.coste_desbordes),
-      eur_kg_2025: `${fmt.n(100 * ind.eur_kg_con_desbordes, 1)} cént.`,
-      n_llenos: fmt.n(e1.filter((d) => d.nivel >= 90).length), n_bajos: fmt.n(e1.filter((d) => d.nivel < 50).length),
-      sigma: fmt.n(D.escenario1.resumen.parametros.sigma_sensor_puntos),
-      n_e1: fmt.n(sel1.length), n_ya: fmt.n(sel1.filter((d) => d.p_ya > 0.5).length),
-      viajes_e1: plural(i1.viajes, "viaje", "viajes"),
-      cont_e1: fmt.n(i1.contenedores), km_e1: fmt.km(i1.km), fin_e1: i1.hora_fin, total_e1: fmt.eur(i1.coste_total_esperado, 2),
-      cont_e2: fmt.n(i2.contenedores), km_e2: fmt.km(i2.km),
-      texto_coinciden: coinciden,
-      desb_e2_modelo: fmt.n(i2.desbordes_nuevos_esperados, 2), desb_e2_sensores: fmt.n(i2s.desbordes_nuevos_esperados, 2),
-      peor_olvidado: peor, min_vaciado: fmt.n(P.residuos[t].min_vaciado),
       replicas: fmt.n(P.simulacion.replicas),
       ahorro_fijas: fmt.eur(fijas.dif_vs_sin), desb_fijas: fmt.n(fijas.desbordes, 0), desb_sin: fmt.n(sin.desbordes, 0), desb_con: fmt.n(con.desbordes, 0),
-      coste_sensores: fmt.eur(con.coste_sensores),
       texto_parcial: textoParcial,
       replicas_sens: fmt.n(P.sensibilidad.replicas), texto_tornado: textoTornado, texto_desborde: textoDesborde,
       texto_concesion: `Los ${fmt.eur(cd)} de hoy cuentan limpieza, quejas y material. Lo que más preocupa a la entidad es perder la concesión del espacio público, y eso no tiene precio en el enunciado: es la pregunta que habría que hacerle a la delegación.`,
       vida: fmt.n(P.sensor.vida_util_anios), cuota: fmt.eur(P.sensor.cuota_eur_mes, 2),
-      _i1: i1, _i2s: i2s, _dec: dec,
     };
   }
 
@@ -160,32 +126,6 @@
     }
   }
 
-  // ---------------------------------------------------------------- balanza del paso "juicio"
-  function balanza(t, v) {
-    const caja = document.getElementById("balanza");
-    caja.innerHTML = "";
-    const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-    const filas = [
-      { nombre: "Con sensores", ruta: v._i1.coste_ruta, desb: v._i1.coste_desbordes_esperado, color: css("--con") },
-      { nombre: "Sin sensores", ruta: v._i2s.coste_ruta, desb: v._i2s.coste_desbordes_esperado, color: css("--sin") },
-    ];
-    const W = caja.clientWidth || 340, H = 112, m = { l: 0, r: 64 };
-    const x = d3.scaleLinear().domain([0, d3.max(filas, (d) => d.ruta + d.desb)]).range([0, W - m.l - m.r]);
-    const svg = d3.select(caja).append("svg").attr("viewBox", `0 0 ${W} ${H}`).attr("width", "100%");
-    const fila = svg.selectAll("g").data(filas).join("g").attr("transform", (d, i) => `translate(${m.l},${i * 50 + 18})`);
-    fila.append("text").attr("y", -6).style("font-size", "12px").style("fill", css("--tinta-2")).text((d) => d.nombre);
-    fila.append("rect").attr("height", 14).attr("width", (d) => Math.max(0, x(d.ruta) - 1)).attr("fill", (d) => d.color).attr("rx", 0);
-    fila.append("path").attr("fill", css("--desborde")).attr("d", (d) => MC.barraH(x(d.ruta) + 1, x(d.ruta + d.desb), 0, 14, 3));
-    fila.append("text").attr("class", "etiqueta-valor").attr("x", (d) => x(d.ruta + d.desb) + 8).attr("y", 11).text((d) => fmt.eur(d.ruta + d.desb, 2));
-    fila.append("rect").attr("width", W).attr("height", 40).attr("y", -20).attr("fill", "transparent")
-      .on("mousemove", (ev, d) => MC.tip.mostrar(MC.filasTip(d.nombre, [["Ruta", fmt.eur(d.ruta, 2)], ["Desbordes esperados", fmt.eur(d.desb, 2)], ["Total, según los sensores", fmt.eur(d.ruta + d.desb, 2)]]), ev))
-      .on("mouseleave", () => MC.tip.ocultar());
-    const ley = document.createElement("div");
-    ley.className = "leyenda";
-    ley.innerHTML = `<span><i style="background:linear-gradient(90deg, ${css("--con")} 50%, ${css("--sin")} 50%)"></i>ruta</span><span><i style="background:${css("--desborde")}"></i>desbordes esperados</span>`;
-    caja.appendChild(ley);
-  }
-
   // ---------------------------------------------------------------- simulador de precio
   function simulador() {
     const entrada = document.getElementById("precio"), salida = document.getElementById("precio-salida"), veredicto = document.getElementById("veredicto");
@@ -203,53 +143,6 @@
     entrada.addEventListener("input", actualizar);
     MC.alCambiarTipo(actualizar);
     actualizar();
-  }
-
-  // ---------------------------------------------------------------- hoja de ruta (selector de escenario y descarga)
-  function hojaRuta() {
-    let esc = "con";
-    const botones = document.querySelectorAll("#selector-escenario button");
-    const datosHoja = (t) => ({
-      filas: (esc === "con" ? D.escenario1 : D.escenario2)["hoja_de_ruta_" + t],
-      ind: (esc === "con" ? D.escenario1 : D.escenario2).resumen.indicadores[t],
-    });
-    const kg = (x) => fmt.n(x, 1) + "\u00a0kg";
-    function pintar() {
-      const t = MC.estado.tipo, { filas, ind } = datosHoja(t);
-      document.getElementById("hoja-fichas").innerHTML = [
-        ["Contenedores", fmt.n(ind.contenedores)], ["Viajes", fmt.n(ind.viajes)], ["Recorrido", fmt.km(ind.km)],
-        ["Vuelta a la base", ind.hora_fin], ["Coste de la ruta", fmt.eur(ind.coste_ruta, 2)],
-        ["Desbordes esperados", fmt.n(ind.desbordes_nuevos_esperados, 2)],
-      ].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
-      const cuerpo = filas.map((f) => f.contenedor === "BASE"
-        ? `<tr class="descarga"><td></td><td colspan="6">Descarga en la base a las ${f.hora_llegada} · fin del viaje ${f.viaje}: ${kg(f.carga_acumulada_kg)} esperados, ${kg(f.kg_p95_viaje)} en el peor caso razonable (p95), probabilidad de que no quepa ${fmt.p(f.prob_no_cabe)}</td></tr>`
-        : `<tr><td class="n">${f.orden}</td><td>${f.contenedor}${f.zona_centro === "sí" ? '<span class="marca-centro">centro</span>' : ""}</td><td>${f.barrio}</td><td>${f.ubicacion}</td><td class="n">${f.hora_llegada}</td><td class="n">${kg(f.kg_esperados)}</td><td class="n">${fmt.pct(f.nivel_estimado_pct, 0)}</td></tr>`).join("");
-      document.getElementById("hoja-tabla").innerHTML = `<table class="tabla"><thead><tr><th class="n">Orden</th><th>Contenedor</th><th>Barrio</th><th>Ubicación</th><th class="n">Llegada</th><th class="n">Kg esperados</th><th class="n">Nivel estimado</th></tr></thead><tbody>${cuerpo}</tbody></table>`;
-    }
-    function descargar() {
-      const t = MC.estado.tipo, { filas } = datosHoja(t);
-      const num = (x, d = 1) => (x == null ? "" : x.toFixed(d).replace(".", ","));
-      const lineas = [["orden", "viaje", "contenedor", "barrio", "ubicacion", "hora_llegada", "kg_esperados", "carga_acumulada_kg", "nivel_estimado_pct", "motivo", "zona_centro",
-        "kg_p95_viaje", "margen_kg", "prob_no_cabe_pct"].join(";")];
-      filas.forEach((f) => lineas.push([f.orden ?? "", f.viaje, f.contenedor === "BASE" ? "BASE (descarga)" : f.contenedor, f.barrio, f.ubicacion, f.hora_llegada,
-        num(f.kg_esperados), num(f.carga_acumulada_kg), num(f.nivel_estimado_pct), f.motivo ?? "", f.zona_centro ?? "",
-        num(f.kg_p95_viaje), num(f.margen_kg), f.prob_no_cabe == null ? "" : num(100 * f.prob_no_cabe, 2)].join(";")));
-      const blob = new Blob(["\ufeff" + lineas.join("\r\n")], { type: "text/csv;charset=utf-8" });
-      const enlace = Object.assign(document.createElement("a"), {
-        href: URL.createObjectURL(blob),
-        download: `hoja_de_ruta_${MC.nombre(t)}_${esc}_sensores_${P.general.fecha_plan}.csv`,
-      });
-      document.body.appendChild(enlace); enlace.click(); enlace.remove();
-      setTimeout(() => URL.revokeObjectURL(enlace.href), 1000);
-    }
-    botones.forEach((b) => b.addEventListener("click", () => {
-      esc = b.dataset.esc;
-      botones.forEach((x) => x.setAttribute("aria-pressed", x === b));
-      pintar();
-    }));
-    document.getElementById("descargar").addEventListener("click", descargar);
-    MC.alCambiarTipo(pintar);
-    pintar();
   }
 
   // ---------------------------------------------------------------- decisión y método
@@ -286,25 +179,10 @@
       ["Estimación sin sensores", `<span class="dato">${fmt.n(v.error_medio_kg, 0)} kg</span> de error medio al predecir cada recogida de textil, frente a ${fmt.n(v.error_medio_kg_ingenuo, 0)} kg del método ingenuo, validado con las recogidas posteriores al entrenamiento.`],
       ["Rutas", `<span class="dato">${iguales}/${motor.length}</span> casos de prueba en los que la heurística iguala al óptimo que certifica CP-SAT. En las rutas del ${dia}, carga de cada viaje con un ${fmt.pct(100 * P.planificacion.riesgo_carga_viaje, 0)} de riesgo como máximo, comprobada por convolución; en el año simulado, con la aproximación normal: no cupieron ${descargas} de cada 100 viajes de textil.`],
       ["Simulación", `<span class="dato">${fmt.n(P.simulacion.replicas)} × 365</span> días por política. El mundo simulado reproduce 2025: ${fmt.pct(c25.simulado_media)} de visitas desbordadas frente al ${fmt.pct(c25.real_2025)} real.`],
+      ["Reproducible", `<span class="dato">1 comando</span> <code>python run.py</code> instala, calcula y genera esta página. Todos los parámetros están en <code>config/parametros.toml</code>, los datos originales no se tocan y las réplicas usan semillas fijas.`],
+      ["Probado", `<span class="dato">+200 pruebas</span> automáticas (pytest): el motor contra fuerza bruta y programación dinámica, un validador independiente de carga y horarios, la carga por convolución, la ruta del año calculada a mano y los datos de esta página.`],
     ];
     document.getElementById("metodo-rejilla").innerHTML = bloques.map(([h, p]) => `<div><h4>${h}</h4><p>${p}</p></div>`).join("");
-  }
-
-  // ---------------------------------------------------------------- relato: qué paso está activo
-  function relato() {
-    const pasos = [...document.querySelectorAll(".paso")];
-    let activo = null;
-    const activar = (el) => {
-      if (el === activo) return;
-      activo = el;
-      pasos.forEach((p) => p.classList.toggle("activo", p === el));
-      MC.mapa.paso(el.dataset.paso);
-    };
-    const obs = new IntersectionObserver((entradas) => {
-      entradas.filter((e) => e.isIntersecting).forEach((e) => activar(e.target));
-    }, { rootMargin: "-45% 0px -45% 0px" });
-    pasos.forEach((p) => obs.observe(p));
-    activar(pasos[0]);
   }
 
   // ---------------------------------------------------------------- aparición, índice, progreso y teclado
@@ -325,7 +203,7 @@
     const apar = new IntersectionObserver((entradas) => {
       entradas.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("visto"); apar.unobserve(e.target); } });
     }, { rootMargin: "0px 0px -12% 0px" });
-    document.querySelectorAll(".capitulo:not(.relato) .cabecera, .texto, .simulador, .margen, .veredictos li, .condiciones, .metodo-rejilla, .hoja").forEach((el) => { el.classList.add("aparece"); apar.observe(el); });
+    document.querySelectorAll(".capitulo .cabecera, .texto, .simulador, .margen, .veredictos li, .condiciones, .metodo-rejilla, .tarjetas li, .modelo, .modelo-llenado, .cinco article, .tres article, .ruta-dia").forEach((el) => { el.classList.add("aparece"); apar.observe(el); });
 
     // los gráficos se dibujan animados la primera vez que entran en pantalla
     const graf = new IntersectionObserver((entradas) => {
@@ -341,36 +219,66 @@
     // teclado: paradas como diapositivas
     const paradas = () => [...document.querySelectorAll("[data-parada]")];
     document.addEventListener("keydown", (ev) => {
+      if (document.body.dataset.pestana !== "preguntas") return;
       if (ev.target.closest("input, button, select, textarea, a") && ev.key !== "PageDown" && ev.key !== "PageUp") return;
       const sig = ev.key === "ArrowDown" || ev.key === "PageDown" || (ev.key === " " && !ev.shiftKey);
       const ant = ev.key === "ArrowUp" || ev.key === "PageUp" || (ev.key === " " && ev.shiftKey);
       if (!sig && !ant) return;
       ev.preventDefault();
       const lista = paradas();
-      const pos = (el) => el.getBoundingClientRect().top + window.scrollY - (el.classList.contains("paso") ? (window.innerHeight - el.offsetHeight) / 2 : 56);
+      const pos = (el) => el.getBoundingClientRect().top + window.scrollY - 56;
       const y = window.scrollY;
       const destino = sig ? lista.find((el) => pos(el) > y + 8) : [...lista].reverse().find((el) => pos(el) < y - 8);
       if (destino) window.scrollTo({ top: Math.max(0, pos(destino)), behavior: MC.reducido ? "auto" : "smooth" });
     });
   }
 
+  // ---------------------------------------------------------------- pestañas: herramienta y preguntas
+  function pestanas() {
+    const preguntas = document.getElementById("preguntas"), herramienta = document.getElementById("herramienta");
+    let vistas = false;
+    const mostrar = () => {
+      const hash = decodeURIComponent(location.hash.slice(1));
+      const destino = hash && hash !== "preguntas" ? document.getElementById(hash) : null;
+      const nombre = hash === "preguntas" || (destino && preguntas.contains(destino)) ? "preguntas" : "herramienta";
+      const cambia = document.body.dataset.pestana !== nombre;
+      document.body.dataset.pestana = nombre;
+      preguntas.hidden = nombre !== "preguntas";
+      herramienta.hidden = nombre !== "herramienta";
+      document.querySelectorAll(".pestanas a").forEach((a) => a.setAttribute("aria-current", a.dataset.pestana === nombre ? "page" : "false"));
+      MC.tip.ocultar();
+      if (nombre === "herramienta") {
+        window.scrollTo(0, 0);
+        MC.herramienta.mostrar();
+      } else {
+        MC.herramienta.parar();
+        if (!vistas) { vistas = true; portada(); MC.repintar(false); MC.preguntas.redibujar(); }
+        if (destino) destino.scrollIntoView(); else if (cambia) window.scrollTo(0, 0);
+      }
+    };
+    window.addEventListener("hashchange", mostrar);
+    mostrar();
+  }
+
   // ---------------------------------------------------------------- arranque
   function iniciar() {
     rellenar(valoresFijos());
-    const aplicar = (t) => { const v = valores(t); rellenar(v); balanza(t, v); };
+    const aplicar = (t) => rellenar(valores(t));
     aplicar(MC.estado.tipo);
     MC.alCambiarTipo(aplicar);
     document.querySelectorAll(".residuo button").forEach((b) => b.addEventListener("click", () => MC.ponerTipo(b.dataset.tipo)));
-    portada();
     condiciones();
     metodo();
-    hojaRuta();
     simulador();
-    MC.repintar(false);
-    relato();
+    MC.herramienta.iniciar();
+    MC.preguntas.iniciar();
     navegacion();
+    pestanas();
     let espera;
-    window.addEventListener("resize", () => { clearTimeout(espera); espera = setTimeout(() => { portada(); balanza(MC.estado.tipo, valores(MC.estado.tipo)); MC.mapa.tamano(); }, 150); });
+    window.addEventListener("resize", () => {
+      clearTimeout(espera);
+      espera = setTimeout(() => { if (document.body.dataset.pestana === "preguntas") { portada(); MC.preguntas.redibujar(); } else MC.herramienta.mostrar(); }, 150);
+    });
   }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(iniciar); else window.addEventListener("load", iniciar);
 })();

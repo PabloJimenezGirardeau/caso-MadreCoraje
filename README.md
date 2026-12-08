@@ -11,7 +11,7 @@ para saber **si los sensores compensan**.
 
 El enunciado está en [docs/enunciado.md](docs/enunciado.md) y [ENUNCIADO.pdf](docs/assignment/ENUNCIADO.pdf).
 
-![Portada de la página de resultados](docs/img/portada.png)
+![La Herramienta: plan del lunes 23 con sensores, con el mapa, los viajes y la hoja de ruta](docs/img/portada.png)
 
 ## Cómo verlo
 
@@ -26,8 +26,24 @@ python run.py --tests    # pasa las pruebas automáticas
 
 **No hace falta ejecutar nada para ver los resultados**: ya están en `results/`. Basta abrir
 [front/index.html](front/index.html) con doble clic en el navegador. Necesita internet para el
-mapa, las fuentes y las librerías. Con las flechas ↓ y ↑ se avanza por la página como en una
-presentación.
+mapa, las fuentes y las librerías. La página tiene dos pestañas:
+
+- **Herramienta**, lo que usaría Madre Coraje cada mañana. Se elige residuo (textil o aceite) y
+  escenario (con o sin sensores), y todo cambia a la vez:
+  - el mapa, con el nivel de cada contenedor y la ruta por viajes;
+  - los indicadores del día: contenedores, kg, km, hora de vuelta, coste y desbordes esperados;
+  - la carga de cada viaje frente a la capacidad del vehículo;
+  - la hoja de ruta del conductor, que se puede descargar en CSV;
+  - la comparación de las dos rutas juzgadas con los niveles de los sensores.
+
+  Un reproductor recorre la jornada parada a parada. Dos interruptores superponen la otra ruta y,
+  en el escenario sin sensores, muestran los niveles que marcaban los sensores.
+- **Preguntas**, las seis preguntas del enunciado. Cada una muestra el texto literal, nuestra
+  respuesta en una o dos frases y su justificación con tablas, fórmulas y gráficos. Al final
+  están la recomendación y la validación. En esta pestaña, las flechas ↓ y ↑ avanzan sección a
+  sección, como en una presentación.
+
+![La pestaña Preguntas](docs/img/preguntas.png)
 
 ## Conclusiones
 
@@ -72,11 +88,11 @@ resultados en `results/` y tiene su documento en `docs/`.
 | 4. Escenario 2, sin sensores | Modelo bayesiano del llenado con el histórico (ritmo, estación, tendencia, rachas, datos censurados), validado con las recogidas posteriores al 31/08/2026. Textil: 14 contenedores y 39,3 km; juzgada con los sensores, 126,11 €. | [escenario2.md](docs/escenario2.md) | [results/escenario2](results/escenario2) |
 | 5. Año simulado | Mundo simulado calibrado con 2025 y con los sensores; 10 réplicas de 365 días con rutas fijas, sin sensores, con sensores y sensorización parcial. El camión hace cada ruta con el reloj y la carga reales: desvíos a descargar, horarios del Centro y de la jornada, y km y horas de lo que recorre de verdad. | [simulacion.md](docs/simulacion.md) | [results/simulacion](results/simulacion) |
 | 6. Sensibilidad | Un parámetro cada vez: coste del desborde, precio del sensor (cuántos sensores conviene poner según el precio), rachas, error del sensor, umbral de riesgo, correlación entre contenedores y parámetros del modelo sin sensores. | [sensibilidad.md](docs/sensibilidad.md) | [results/sensibilidad](results/sensibilidad) |
-| 7. Página de resultados | Mapa de contenedores con su nivel medido o estimado, rutas por viajes, selectores de escenario y residuo, indicadores, desbordes esperados y hoja de ruta descargable para el conductor. | [front/index.html](front/index.html) | — |
+| 7. Página de resultados | Dos pestañas. Herramienta: mapa con el nivel medido o estimado, ruta por viajes y reproductor de la jornada, indicadores, carga de cada viaje, hoja de ruta descargable y comparación de escenarios. Preguntas: las seis preguntas del enunciado con su respuesta, el modelo y los gráficos. | [front/index.html](front/index.html) | — |
 
 Los supuestos de todo el trabajo están reunidos en [supuestos.md](docs/supuestos.md).
 
-![Las dos rutas del 23 de noviembre, juzgadas con los niveles de los sensores](docs/img/rutas.png)
+![La ruta sin sensores del 23 de noviembre sobre los niveles que marcaban los sensores, con la ruta con sensores superpuesta](docs/img/rutas.png)
 
 ## Estructura del repositorio
 
@@ -97,6 +113,11 @@ src/madre_coraje/
   sensibilidad.py        paso 6
   front.py               paso 7: junta results/ en front/datos.js
 front/                   página de resultados (HTML, CSS y JavaScript, sin servidor)
+  index.html, estilo.css   las dos pestañas y su estilo
+  datos.js                 resultados empaquetados (lo genera el paso 7; no se edita a mano)
+  js/herramienta.js        pestaña Herramienta: mapa, reproductor, indicadores y hoja de ruta
+  js/preguntas.js          pestaña Preguntas: respuestas, tablas y fórmulas
+  js/graficos.js, comun.js, app.js   gráficos, utilidades y arranque
 results/                 resultados de cada paso (CSV, JSON e informes)
 docs/                    documentación de cada paso y enunciado
 tests/                   pruebas automáticas (pytest)
