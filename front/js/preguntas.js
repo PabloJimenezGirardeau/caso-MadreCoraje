@@ -84,7 +84,7 @@
       texto_poca_historia: `Los ritmos siguen una lognormal por tipo de ubicación (${lista(modelo("TEX").grupos)}). Un contenedor con pocas recogidas se parece a los de su grupo hasta que acumula datos: TEX-060, instalado en 2026 con 3 recogidas, queda cerca de la media de las parroquias y con más incertidumbre.`,
       texto_incertidumbre: `Cada contenedor tiene una distribución, no un número: de ella salen la probabilidad de desborde y los kg con su p95. En la validación, el intervalo del 80 % contiene el ${fmt.pct(100 * vT.cobertura_80_resto, 0)} de las recogidas (sin contar las desbordadas), y se esperaban ${fmt.n(vT.desbordes_previstos)} desbordes donde hubo ${vT.desbordes_observados}.`,
 
-      resp_p4: `<strong>No compensa sensorizar los 90.</strong> En textil, los ${conT.sensores} sensores ahorran ${fmt.eur(ahorroSens)} al año en ruta y desbordes, pero cuestan ${fmt.eur(conT.coste_sensores)}; en aceite el sensor no aporta (${fmt.eurSigno(conA.dif_vs_sin)} al año). Lo que ahorra es <strong>dejar las rutas fijas</strong>: unos ${fmt.eur(ahorroFijas)} al año, sin sensores. Si se pone alguno, ${dec.sensores} en los contenedores de textil de más valor (${fmt.eur(dec.ahorro_frente_a_sin_sensores)} al año, un empate).`,
+      resp_p4: `<strong>No compensa sensorizar los 90.</strong> En textil, los ${conT.sensores} sensores ahorran ${fmt.eur(ahorroSens)} al año en ruta y desbordes, pero cuestan ${fmt.eur(conT.coste_sensores)}; en aceite el sensor no aporta (${fmt.eurSigno(conA.dif_vs_sin)} al año). Lo que ahorra es <strong>abandonar las rutas fijas</strong>: unos ${fmt.eur(ahorroFijas)} al año, sin sensores. Si se pone alguno, ${dec.sensores} en los contenedores de textil de más valor (${fmt.eur(dec.ahorro_frente_a_sin_sensores)} al año, un empate).`,
       texto_error_23: textoError,
 
       resp_p6: `<strong>El precio de instalación del sensor.</strong> En textil, por encima de ${fmt.eur(ninguno.desde_eur)} no conviene ninguno; entre ${fmt.eur(hoy.desde_eur)} y ${fmt.eur(hoy.hasta_eur)} (hoy, ${fmt.eur(P.sensor.instalacion_eur)}) lo más barato son ${hoy.sensores}` +
@@ -95,7 +95,7 @@
         { n: 1, tema: "Diagnóstico", texto: `${fmt.pct(dT.pct_desbordes)} de visitas de textil desbordadas: el calendario trata igual contenedores que se llenan en ${fmt.n(qT.dias_hasta_llenarse_min)} o en ${fmt.n(qT.dias_hasta_llenarse_max)} días.` },
         { n: 2, tema: "Escenario 1 · con sensores", texto: `Regla del 7 % y CP-SAT exacto: ${i1T.contenedores} contenedores, ${i1T.viajes} viajes, ${fmt.km(i1T.km)} y ${fmt.eur(i1T.coste_ruta, 2)}.` },
         { n: 3, tema: "Escenario 2 · sin sensores", texto: `Gamma bayesiana con datos censurados: ${fmt.n(vT.error_medio_kg)} kg de error y ${vT.anticipados} de ${vT.desbordes_observados} desbordes anticipados.` },
-        { n: 4, tema: "Sensores sí o no", texto: `No a los 90. Lo que ahorra es dejar el calendario (unos ${fmt.eur(ahorroFijas)} al año); como mucho, un piloto de ${dec.sensores}.` },
+        { n: 4, tema: "Sensores sí o no", texto: `No a los 90. Lo que ahorra es abandonar el calendario (unos ${fmt.eur(ahorroFijas)} al año); como mucho, un piloto de ${dec.sensores}.` },
         { n: 5, tema: "Producto", texto: "Hoja de ruta para el conductor; plan, riesgo y costes para la delegada." },
         { n: 6, tema: "Sensibilidad", texto: `Solo el precio del sensor cambia la decisión: ${fmt.eur(hoy.desde_eur)} y ${fmt.eur(ninguno.desde_eur)} son las fronteras.` },
       ],
