@@ -9,6 +9,8 @@ Frontera con rutas fijas por sectores. Este proyecto decide **qué contenedores 
 en qué orden** el lunes 23 de noviembre de 2026, con sensores de llenado y sin ellos, y simula un año
 para saber **si los sensores compensan**.
 
+**Página de resultados:** <https://pablojimenezgirardeau.github.io/caso-MadreCoraje/>
+
 El enunciado está en [docs/enunciado.md](docs/enunciado.md) y [ENUNCIADO.pdf](docs/assignment/ENUNCIADO.pdf).
 
 ![La Herramienta: plan del lunes 23 con sensores, con el mapa, los viajes y la hoja de ruta](docs/img/portada.png)
@@ -24,9 +26,12 @@ python run.py --front    # solo regenera la página con lo que ya hay en results
 python run.py --tests    # pasa las pruebas automáticas
 ```
 
-**No hace falta ejecutar nada para ver los resultados**: ya están en `results/`. Basta abrir
-[front/index.html](front/index.html) con doble clic en el navegador. Necesita internet para el
-mapa, las fuentes y las librerías. La página tiene dos pestañas:
+**No hace falta ejecutar nada para ver los resultados**: ya están en `results/`. La página está
+publicada en [GitHub Pages](https://pablojimenezgirardeau.github.io/caso-MadreCoraje/), y en local
+basta abrir [front/index.html](front/index.html) con doble clic en el navegador. En los dos casos
+necesita internet para el mapa, las fuentes y las librerías. Cada cambio en `front/` que se sube a
+`main` se publica solo ([.github/workflows/pages.yml](.github/workflows/pages.yml)). La página tiene
+dos pestañas:
 
 - **Herramienta**, lo que usaría Madre Coraje cada mañana. Se elige residuo (textil o aceite) y
   escenario (con o sin sensores), y todo cambia a la vez:
