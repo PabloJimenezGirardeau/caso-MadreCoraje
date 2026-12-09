@@ -1,0 +1,35 @@
+# Publica la página de resultados (carpeta front/) en GitHub Pages.
+# La página solo dibuja lo que ya está en front/datos.js: no hace falta ejecutar Python aquí.
+name: Publicar la página
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "front/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.despliegue.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: front
+      - id: despliegue
+        uses: actions/deploy-pages@v4
